@@ -1,0 +1,741 @@
+<title>Sprite Flow Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Pixelify+Sans:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)']],
+    displayMath: [['\\[', '\\]']],
+    macros: {
+      E: '\\mathbb{E}', R: '\\mathbb{R}', N: '\\mathcal{N}', I: '\\mathbf{I}',
+      norm: ['\\left\\lVert #1\\right\\rVert', 1],
+      vh: '\\hat{v}', xh: '\\hat{x}'
+    }
+  },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<style>
+/* Layout: sticky contents rail + one reading column. Sections follow the real build order, so numbers carry meaning. */
+:root {
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --fg: #171a26;
+  --muted: #586079;
+  --line: #dde0eb;
+  --accent: #3556d8;
+  --accent-soft: #e6ebfd;
+  --gold: #855400;
+  --gold-soft: #fbf1d9;
+  --code-bg: #eceef6;
+  --good: #1d7a4d;
+  --bad: #b3342b;
+  --f-head: "Space Grotesk", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-pixel: "Pixelify Sans", "Space Grotesk", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e111d; --surface: #161a2a; --fg: #e7e9f4; --muted: #9aa2bd; --line: #272c42;
+    --accent: #8ea4ff; --accent-soft: #1d2447; --gold: #e8b64a; --gold-soft: #2b2411;
+    --code-bg: #1b2034; --good: #5fd09b; --bad: #ff8a80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e111d; --surface: #161a2a; --fg: #e7e9f4; --muted: #9aa2bd; --line: #272c42;
+  --accent: #8ea4ff; --accent-soft: #1d2447; --gold: #e8b64a; --gold-soft: #2b2411;
+  --code-bg: #1b2034; --good: #5fd09b; --bad: #ff8a80; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.62;
+  padding-block: 28px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+@media (min-width: 1020px) { .wrap { grid-template-columns: 230px minmax(0, 1fr); gap: 56px; } }
+nav.toc { font-size: 14px; }
+@media (min-width: 1020px) { nav.toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; } }
+nav.toc .label { font: 500 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+@media (min-width: 1020px) { nav.toc ol { grid-template-columns: 1fr; } }
+nav.toc a { display: flex; gap: 8px; padding: 3px 0; color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+nav.toc a b { font: 500 12px var(--f-mono); color: var(--accent); min-width: 22px; padding-top: 2px; }
+main { min-width: 0; max-width: 780px; }
+header.hero { display: flex; gap: 20px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+header.hero svg { width: 84px; height: 84px; flex: none; image-rendering: pixelated; }
+.px-b { fill: var(--accent); } .px-d { fill: var(--muted); } .px-g { fill: var(--gold); } .px-h { fill: var(--fg); }
+h1 { font: 700 clamp(30px, 6vw, 46px)/1.05 var(--f-pixel); margin: 0 0 6px; letter-spacing: .005em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0; max-width: 56ch; }
+h2 { font: 600 clamp(22px, 3.4vw, 28px)/1.2 var(--f-head); margin: 64px 0 14px; scroll-margin-top: 16px; text-wrap: balance; display: flex; gap: 12px; align-items: baseline; }
+h2 .n { font: 500 14px var(--f-mono); color: var(--accent); }
+h3 { font: 600 18px/1.3 var(--f-head); margin: 34px 0 8px; text-wrap: balance; }
+h4 { font: 600 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 24px 0 6px; }
+p { margin: 0 0 14px; max-width: 70ch; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; max-width: 70ch; }
+li { margin-bottom: 5px; }
+a { color: var(--accent); }
+code { font: 400 .88em var(--f-mono); background: var(--code-bg); color: var(--fg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); color: var(--fg); padding: 14px 16px; border-radius: 6px; overflow-x: auto; font: 400 13.5px/1.55 var(--f-mono); margin: 0 0 18px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre.mermaid { background: var(--surface); color: var(--fg); border: 1px solid var(--line); text-align: center; padding: 18px 10px; }
+.tw { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
+table, th, td, dd { color: inherit; }
+th { color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 12px var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; }
+.box { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 14px 18px; margin: 0 0 18px; max-width: 70ch; }
+.box > :last-child { margin-bottom: 0; }
+.box .tag { display: inline-block; font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; margin-bottom: 8px; background: var(--accent-soft); color: var(--accent); }
+.box.assume .tag, .box.risk .tag { background: var(--gold-soft); color: var(--gold); }
+.box.key { background: var(--accent-soft); border-color: transparent; }
+.box.key .tag { background: var(--surface); }
+dl.spec { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0; margin: 0 0 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
+dl.spec dt, dl.spec dd { margin: 0; padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+dl.spec dt { font: 500 12px var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding-top: 12px; }
+dl.spec dt:last-of-type, dl.spec dd:last-of-type { border-bottom: 0; }
+@media (max-width: 560px) { dl.spec { grid-template-columns: 1fr; } dl.spec dt { border-bottom: 0; padding-bottom: 0; } }
+.est { color: var(--gold); font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; }
+.ver { color: var(--good); font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; }
+mjx-container { max-width: 100%; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 6px 0; margin: .7em 0 !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <p class="label">Contents</p>
+  <ol>
+    <li><a href="#s0"><b>00</b>Scope and assumptions</a></li>
+    <li><a href="#s1"><b>01</b>System map</a></li>
+    <li><a href="#s2"><b>02</b>Data representation</a></li>
+    <li><a href="#s3"><b>03</b>Captioning pipeline</a></li>
+    <li><a href="#s4"><b>04</b>Text encoder</a></li>
+    <li><a href="#s5"><b>05</b>Flow matching math</a></li>
+    <li><a href="#s6"><b>06</b>Network architecture</a></li>
+    <li><a href="#s7"><b>07</b>Training recipe</a></li>
+    <li><a href="#s8"><b>08</b>Sampling and guidance</a></li>
+    <li><a href="#s9"><b>09</b>Evaluation</a></li>
+    <li><a href="#s10"><b>10</b>Export and browser runtime</a></li>
+    <li><a href="#s11"><b>11</b>Failure modes</a></li>
+    <li><a href="#s12"><b>12</b>Build order and gates</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <svg id="hero-sprite" viewBox="0 0 12 12" role="img" aria-label="A 12 by 12 pixel sword"></svg>
+  <div>
+    <h1>Sprite Flow Blueprint</h1>
+    <p class="sub">A text-to-sprite flow-matching model that trains on a Mac and generates 32×32 sprites in a phone browser. Architecture, every equation, and the numbers behind each choice.</p>
+  </div>
+</header>
+
+<dl class="spec">
+  <dt>Output</dt><dd>4×32×32 tensor (RGB + alpha), \(D = 4096\) values</dd>
+  <dt>Data</dt><dd>about 3,000 sprites from CC0 packs, split by similarity cluster into 2,850 train and 150 validation</dd>
+  <dt>Model</dt><dd>SpriteDiT: a diffusion transformer with width 256, 8 blocks, 4 heads and 256 tokens. 9.92M parameters, or 12.13M with cross-attention</dd>
+  <dt>Objective</dt><dd>Flow matching on the straight path from noise to data, velocity prediction, logit-normal time sampling</dd>
+  <dt>Conditioning</dt><dd>Frozen MiniLM-L6 sentence encoder, injected through adaLN, with a 10% caption drop for classifier-free guidance</dd>
+  <dt>Sampling</dt><dd>Euler, 24 steps, guidance scale about 3. That is 48 network evaluations, 183 GFLOPs</dd>
+  <dt>Download</dt><dd>about 32.5 MB (int8 DiT 9.9 MB + int8 MiniLM 22.6 MB)</dd>
+  <dt>Training cost</dt><dd>1.46 TFLOP per step at batch 128. About 13 to 27 hours for 50k to 100k steps on a Mac at an assumed 1.5 TFLOP/s</dd>
+</dl>
+
+<!-- ============================ 00 ============================ -->
+<h2 id="s0"><span class="n">00</span>Scope and assumptions</h2>
+<p>The project folder is empty (<code>main.py</code> has no content), so this blueprint is built from the plan in your message and fills the gaps with explicit defaults. Where a number comes from arithmetic it is tagged <span class="ver">computed</span>. Where it depends on hardware I could not measure it is tagged <span class="est">estimate</span>. I also ran a script (<code>verify_math.py</code>) that checks the key identities numerically: the closed-form optimal velocity, the velocity-score relation, and the guidance identity.</p>
+
+<div class="box assume"><span class="tag">Assumptions I made</span>
+<ul>
+  <li>Canvas is 32×32 RGBA, one sprite per image, hard alpha edges.</li>
+  <li>Dataset is about 3,000 sprites after slicing and dedupe (Kenney CC0 packs plus similar).</li>
+  <li>Training hardware is an Apple-silicon Mac with 24 GB. Sustained throughput 1 to 3 TFLOP/s. Benchmark 50 steps before committing.</li>
+  <li>Browser runtime is WebGPU through ONNX Runtime Web, with a fallback to WASM.</li>
+  <li>Phone budget: under 40 MB download, under 2 s per sprite.</li>
+</ul></div>
+
+<h3>Notation</h3>
+<div class="tw"><table>
+<tr><th>Symbol</th><th>Meaning</th><th>Shape or range</th></tr>
+<tr><td>\(x_1\)</td><td>a data sprite</td><td>\(\R^{4\times32\times32}\), values in \([-1,1]\)</td></tr>
+<tr><td>\(x_0\)</td><td>Gaussian noise, \(x_0\sim\N(0,\I)\)</td><td>same shape</td></tr>
+<tr><td>\(t\)</td><td>time. <b>\(t=0\) is pure noise, \(t=1\) is data</b> (opposite to SD3 and Flux code, so watch for this when porting)</td><td>\([0,1]\)</td></tr>
+<tr><td>\(x_t\)</td><td>point on the path between noise and data</td><td>same shape</td></tr>
+<tr><td>\(v_\theta(x,t,c)\)</td><td>network output, a velocity</td><td>same shape</td></tr>
+<tr><td>\(c\)</td><td>caption conditioning, or the null token \(\varnothing\)</td><td>pooled \(\R^{384}\), tokens \(\R^{L\times384}\)</td></tr>
+<tr><td>\(D\)</td><td>values per sprite</td><td>\(4\cdot32\cdot32=4096\)</td></tr>
+<tr><td>\(N, d, H, L\)</td><td>token count (256), model width (256), heads (4), depth (8)</td><td></td></tr>
+</table></div>
+
+<!-- ============================ 01 ============================ -->
+<h2 id="s1"><span class="n">01</span>System map</h2>
+<p>There are three separate programs. The data program runs once. The training program runs for hours. The browser program runs on every click. They share only two things: the tensor format in section 02 and the caption schema in section 03.</p>
+
+<h4>Program 1: data and captions (offline, once)</h4>
+<pre class="mermaid">
+flowchart TD
+  A[Sprite packs CC0] --> B[Slice, grid detect, dedupe]
+  B --> C[32x32 RGBA tensors and manifest]
+  C --> D[Nearest-neighbor x8 upscale]
+  D --> E[VLM writes structured JSON]
+  C --> F[Lab color audit from pixels]
+  E --> G[Merge and 10 percent spot check]
+  F --> G
+  G --> H[Cluster-based train and val split]
+  H --> I[Five phrasings per sprite]
+  I --> J[Frozen MiniLM embedding cache]
+</pre>
+
+<h4>Program 2: one training step</h4>
+<pre class="mermaid">
+flowchart LR
+  X1[x1 sprite] --> M[x_t = 1-t x0 + t x1]
+  X0[x0 noise] --> M
+  T[t logit-normal] --> M
+  M --> NET[SpriteDiT]
+  T --> NET
+  C[caption embedding, 10 percent null] --> NET
+  NET --> V[v hat]
+  X1 --> TGT[target x1 - x0]
+  X0 --> TGT
+  V --> L[MSE loss]
+  TGT --> L
+</pre>
+
+<h4>Program 3: generation in the browser</h4>
+<pre class="mermaid">
+flowchart LR
+  P[Prompt] --> TK[WordPiece] --> ENC[MiniLM int8] --> EMB[pooled and tokens]
+  S[Seed] --> N[Gaussian x at t=0]
+  EMB --> ODE[Euler loop, 2 evals per step with guidance]
+  N --> ODE
+  ODE --> DEC[clip, alpha threshold, palette snap]
+  DEC --> OUT[32x32 canvas, x8 nearest upscale]
+</pre>
+
+<!-- ============================ 02 ============================ -->
+<h2 id="s2"><span class="n">02</span>Data representation</h2>
+
+<h3>2.1 Tensor format</h3>
+<p>Each sprite becomes \(x_1\in\R^{4\times32\times32}\). Channels are R, G, B, A. Bytes map to \([-1,1]\):</p>
+\[ x = \frac{u}{127.5} - 1, \qquad u\in\{0,\dots,255\} \]
+<p>Alpha is binarized at ingest (\(u_A\ge128\mapsto255\), else \(0\)) so the alpha channel is \(\pm1\). Pixel art has no real partial transparency, and a binary target is easier to decode. Pixels with \(\alpha=0\) get RGB set to \(0\) in model space (mid gray). Without this, invisible pixels carry arbitrary colors from the source file, and the model would waste capacity predicting them.</p>
+
+<div class="box key"><span class="tag">Why pixel space, no VAE</span>
+<p>\(D=4096\) is already smaller than one latent grid of a typical image model. A VAE would blur 1-pixel edges, add a second model to ship (several MB), and add a failure source. The network sees exactly the pixels you will display.</p></div>
+
+<h3>2.2 Noise scale</h3>
+<p>The prior is \(x_0\sim\N(0,\I)\). Data live in \([-1,1]\), and the transparent background pushes the alpha channel to \(\pm1\). Log \(\sigma_{\text{data}}^2=\E[x_1^2]\) over the training set. If it sits far from 0.25 to 1, the time-shift option in section 8 matters more. This is the same normalization concern that EDM addresses with \(\sigma_{\text{data}}=0.5\).</p>
+
+<h3>2.3 Split without leakage</h3>
+<p>Sprite packs contain animation frames and recolors of the same character. A random split puts near-copies in both sets, so validation loss would look better than it should. Instead:</p>
+<ol>
+  <li>Compute alpha-mask IoU between all pairs: \(\mathrm{IoU}(A,B)=\dfrac{|A\cap B|}{|A\cup B|}\). Also compute a perceptual hash of the RGB.</li>
+  <li>Link pairs with IoU above 0.8 or hash distance below a threshold. Take connected components as clusters.</li>
+  <li>Assign whole clusters to train or validation until validation holds about 5% of sprites (150).</li>
+</ol>
+
+<h3>2.4 Augmentation</h3>
+<div class="tw"><table>
+<tr><th>Augmentation</th><th>Rule</th><th>Caption effect</th></tr>
+<tr><td>Horizontal flip</td><td>p = 0.5, only if the record has a view field and the sentence has no "left" or "right"</td><td>swap <code>side-left</code> and <code>side-right</code> in the view field</td></tr>
+<tr><td>Integer shift</td><td>\((\Delta x,\Delta y)\in\{-2..2\}^2\), clipped to the sprite's transparent margin, never wrapped</td><td>none</td></tr>
+<tr><td>Palette swap (optional)</td><td>rotate Lab chroma by \(\varphi\): \(\begin{pmatrix}a'\\b'\end{pmatrix}=\begin{pmatrix}\cos\varphi&-\sin\varphi\\ \sin\varphi&\cos\varphi\end{pmatrix}\begin{pmatrix}a\\b\end{pmatrix}\), \(L\) unchanged</td><td>re-derive color words from the new pixels. Skip for items with a fixed material color, like gold or wood</td></tr>
+<tr><td>Rotation, scaling, blur</td><td><b>never</b>. Interpolation invents colors and breaks the pixel grid</td><td>n/a</td></tr>
+</table></div>
+<p>Storage cost is trivial: \(3000\times4096\) bytes is 12 MB, so the whole set lives in memory and augmentation runs on the fly.</p>
+
+<!-- ============================ 03 ============================ -->
+<h2 id="s3"><span class="n">03</span>Captioning pipeline</h2>
+
+<h3>3.1 Pre-processing for the VLM</h3>
+<p>Integer nearest-neighbor upscale by \(k\):</p>
+\[ \text{out}[i,j]=\text{in}\left[\lfloor i/k\rfloor,\ \lfloor j/k\rfloor\right] \]
+<p>This creates no new colors, and each source pixel becomes a crisp \(k\times k\) block. Composite alpha over a flat mid-gray (not black, which VLMs read as a hole). Use \(k=8\) for a 256 px image. For Qwen-VL models, which use 14 px vision patches as I recall, \(k=14\) gives 448 px where one sprite pixel is exactly one ViT patch. Verify the patch size on the model card before relying on it.</p>
+
+<h3>3.2 Structured output, then templated phrasings</h3>
+<p>Ask the VLM once, at temperature 0, for JSON with controlled vocabularies:</p>
+<pre><code>{"subject":"sword","category":"weapon","colors":["blue","gold"],
+ "material":"steel","view":"side","sentence":"a blue steel sword with a gold hilt"}</code></pre>
+<p>Validate the JSON. On a parse failure, retry once at temperature 0.3, then queue for manual labeling. Build the five phrasings from the fields with templates, not by sampling the VLM five times. Templates are consistent by construction, and sampling would add noise you then have to audit.</p>
+<div class="tw"><table>
+<tr><th>Level</th><th>Template</th><th>Example</th><th class="num">\(p_\ell\)</th></tr>
+<tr><td>L0</td><td>subject</td><td>sword</td><td class="num">0.10</td></tr>
+<tr><td>L1</td><td>color\(_1\) subject</td><td>blue sword</td><td class="num">0.20</td></tr>
+<tr><td>L2</td><td>color\(_1\) and color\(_2\) subject</td><td>blue and gold sword</td><td class="num">0.25</td></tr>
+<tr><td>L3</td><td>colors material subject, view view</td><td>blue and gold steel sword, side view</td><td class="num">0.25</td></tr>
+<tr><td>L4</td><td>VLM sentence</td><td>a blue steel sword with a gold hilt</td><td class="num">0.20</td></tr>
+</table></div>
+<p>At each training step pick level \(\ell\sim\mathrm{Categorical}(p)\). The model then learns the mixture \(p(c\mid m)=\sum_\ell p_\ell\,\delta\big(c-\varphi_\ell(m)\big)\), where \(m\) is the structured record and \(\varphi_\ell\) the template. Short captions are the marginal over details:</p>
+\[ p(x\mid\text{"sword"})\;\approx\;\sum_{\text{colors},\dots} p(x\mid\text{"blue sword"})\;p(\text{blue}\mid\text{sword}) \]
+<p>so a model trained on both levels is approximately consistent with this marginalization. That is why short prompts work (they sample the broad conditional) and long prompts are precise.</p>
+
+<h3>3.3 Color audit from pixels</h3>
+<p>VLMs are unreliable at color on tiny images, and color is the one attribute you can check exactly. Convert the opaque pixels to CIE Lab:</p>
+\[ c_{\text{lin}}=\begin{cases}\dfrac{c}{12.92}&c\le0.04045\\[4pt]\left(\dfrac{c+0.055}{1.055}\right)^{2.4}&\text{otherwise}\end{cases}\qquad
+\begin{pmatrix}X\\Y\\Z\end{pmatrix}=M_{\text{sRGB}}\begin{pmatrix}R_{\text{lin}}\\G_{\text{lin}}\\B_{\text{lin}}\end{pmatrix} \]
+\[ f(s)=\begin{cases}s^{1/3}&s>(6/29)^3\\[2pt]\dfrac{s}{3(6/29)^2}+\dfrac{4}{29}&\text{otherwise}\end{cases}\qquad
+L=116f\!\left(\tfrac{Y}{Y_n}\right)-16,\quad a=500\left[f\!\left(\tfrac{X}{X_n}\right)-f\!\left(\tfrac{Y}{Y_n}\right)\right],\quad b=200\left[f\!\left(\tfrac{Y}{Y_n}\right)-f\!\left(\tfrac{Z}{Z_n}\right)\right] \]
+<p>Here \(M_{\text{sRGB}}\) is the standard linear-sRGB-to-XYZ matrix and \((X_n,Y_n,Z_n)\) the D65 white point. Distance is \(\Delta E=\norm{p-q}_2\) in Lab.</p>
+<p>Cluster the pixels with k-means (\(K=4\)). Lloyd's iterations minimize</p>
+\[ J=\sum_i\norm{p_i-\mu_{z_i}}^2,\qquad z_i=\arg\min_k\norm{p_i-\mu_k}^2,\qquad \mu_k=\frac{1}{|S_k|}\sum_{i\in S_k}p_i \]
+<p>Name each cluster by its nearest anchor in a list of about 14 reference colors (black, white, gray, silver, red, orange, yellow, gold, green, teal, blue, purple, pink, brown), keeping clusters that hold at least 8% of opaque pixels. <b>Recommendation:</b> take the <code>colors</code> field from this audit and use the VLM only for subject, category, material and view. Where you keep both, flag a record for review when the Jaccard overlap between the VLM color set \(A\) and the pixel color set \(B\) is below one half:</p>
+\[ J(A,B)=\frac{|A\cap B|}{|A\cup B|}\lt 0.5 \]
+
+<h3>3.4 Spot-check statistics</h3>
+<p>A 10% review is \(n=300\) of \(N=3000\). With a true error rate \(p\), the 95% half-width of your estimate is \(1.96\sqrt{p(1-p)/n}\,\sqrt{1-n/N}\), which is \(\pm3.2\) points at \(p=0.10\). To catch a systematic confusion (say, potions called jars) affecting \(m\) sprites, the chance that a random 10% sample contains at least one is</p>
+\[ P(\ge1)=1-\frac{\binom{N-m}{n}}{\binom{N}{n}}\approx1-0.9^{m} \]
+<div class="tw"><table>
+<tr><th>Confusion size \(m\)</th><th class="num">Share of data</th><th class="num">P(see at least 1)</th><th class="num">P(see at least 3)</th></tr>
+<tr><td>15</td><td class="num">0.5%</td><td class="num">0.795</td><td class="num">0.184</td></tr>
+<tr><td>30</td><td class="num">1.0%</td><td class="num">0.958</td><td class="num">0.590</td></tr>
+<tr><td>60</td><td class="num">2.0%</td><td class="num">0.998</td><td class="num">0.949</td></tr>
+<tr><td>150</td><td class="num">5.0%</td><td class="num">1.000</td><td class="num">1.000</td></tr>
+</table></div>
+<p><span class="ver">computed</span> by exact hypergeometric sums. Reading: a random 10% reliably exposes patterns of 2% or more. Smaller confusions need stratified review: look at every sprite the color audit flagged, every record whose subject tokens have low confidence (\(\exp\) of the mean token log-probability), and a few per category.</p>
+
+<h3>3.5 Choosing the VLM (20-sprite bake-off)</h3>
+<p>Hand-label 20 sprites first. For each candidate score subject accuracy, view accuracy, JSON validity rate, and seconds per sprite. Colors are scored by the pixel audit, not by the VLM. Pick the model with the best subject accuracy at an acceptable speed (3,000 sprites at 2 s each is 100 minutes). Check each model's license on its card.</p>
+
+<!-- ============================ 04 ============================ -->
+<h2 id="s4"><span class="n">04</span>Text encoder</h2>
+<p>The encoder is <code>all-MiniLM-L6-v2</code> (Apache-2.0 as I recall, so verify), frozen. It turns a caption into vectors the DiT can use. Training never runs it: embed every caption once and cache them.</p>
+
+<h3>4.1 Forward pass</h3>
+<ol>
+  <li>WordPiece tokenization with lowercase and a 30,522-token vocabulary. Wrap in <code>[CLS]</code> and <code>[SEP]</code>, truncate to 32 tokens.</li>
+  <li>Input embedding: \(h^{(0)}_i=\mathrm{LN}(E_{\text{tok}}[w_i]+E_{\text{pos}}[i]+E_{\text{seg}}[0])\).</li>
+  <li>Six post-LN transformer layers, 12 heads, width 384, FFN width 1536 with GELU:
+  \[ h'=\mathrm{LN}\big(h+\mathrm{MHA}(h)\big),\qquad h''=\mathrm{LN}\big(h'+W_2\,\mathrm{GELU}(W_1h')\big) \]</li>
+  <li>Output \(H\in\R^{L\times384}\) with mask \(m\in\{0,1\}^L\).</li>
+</ol>
+
+<h3>4.2 Pooling and scaling</h3>
+\[ e=\frac{\sum_i m_i h_i}{\sum_i m_i},\qquad \hat e=\frac{e}{\norm{e}},\qquad c_{\text{txt}}=W_p\big(\sqrt{384}\,\hat e\big)+b_p\in\R^{d} \]
+<p>A unit vector in 384 dimensions has per-coordinate magnitude about \(1/\sqrt{384}\). Multiplying by \(\sqrt{384}\) restores unit RMS per coordinate, which keeps the projection \(W_p\) in a normal initialization regime. For Stage B (section 6.8) the token stream is \(T=\mathrm{LN}(H)W_T\in\R^{L\times d}\).</p>
+
+<h3>4.3 Null conditioning</h3>
+<p>For guidance the network needs an unconditional mode. Use learned parameters: a vector \(\eta\in\R^d\) replacing \(c_{\text{txt}}\), and a single learned token replacing \(T\) with mask length 1. This avoids encoding the empty string and keeps the browser path identical for both branches.</p>
+
+<h3>4.4 Sizes</h3>
+<div class="tw"><table>
+<tr><th>Piece</th><th class="num">Parameters</th><th class="num">int8 size</th></tr>
+<tr><td>Word embeddings (30,522 × 384)</td><td class="num">11.72M</td><td class="num">11.7 MB</td></tr>
+<tr><td>6 transformer layers</td><td class="num">10.65M</td><td class="num">10.6 MB</td></tr>
+<tr><td>Total</td><td class="num">22.57M</td><td class="num">22.6 MB</td></tr>
+<tr><td>Vocabulary pruned to 8k tokens</td><td class="num">13.92M</td><td class="num">13.9 MB</td></tr>
+</table></div>
+<p><span class="ver">computed</span>. Pruning keeps the caption vocabulary plus common word pieces, so unseen words still split into pieces that exist. It slightly changes the segmentation of rare words versus how the encoder was trained. Accept it only if the mean cosine between pruned and full embeddings stays above about 0.95 on 100 test prompts. One forward pass on 24 tokens costs \(2\cdot6\cdot(4\cdot384^2+2\cdot384\cdot1536)\cdot24\approx0.51\) GFLOPs, which is negligible.</p>
+<p>Cache size for training: 3,000 sprites × 5 phrasings × 32 tokens × 384 × 2 bytes (fp16) = 369 MB. It fits in memory.</p>
+
+<h3>4.5 What the encoder buys</h3>
+<p>Its contrastive pre-training puts "blade" near "sword" in embedding space, so the DiT sees similar conditioning for synonyms it never trained on. It does not add concepts: a prompt about a subject with no training sprites will be mapped to the nearest thing the DiT knows. Test it directly: compute the cosine matrix over about 20 synonym pairs and check the diagonal blocks are high before you rely on this.</p>
+
+<!-- ============================ 05 ============================ -->
+<h2 id="s5"><span class="n">05</span>Flow matching math</h2>
+
+<h3>5.1 Path and velocity</h3>
+<p>Pair each data sprite with independent noise and connect them with a straight line:</p>
+\[ x_t=(1-t)\,x_0+t\,x_1,\qquad x_0\sim\N(0,\I),\quad x_1\sim p_{\text{data}}(\cdot\mid c),\quad t\in[0,1] \]
+<p>The velocity of that line is constant: \(\dot x_t=x_1-x_0\). Given the pair, the conditional density at time \(t\) is \(p_t(x\mid x_1)=\N\!\big(x;\,t x_1,\,(1-t)^2\I\big)\). Averaging over the data gives the marginal density \(p_t(x)=\int p_t(x\mid x_1)\,p(x_1)\,dx_1\), which equals the noise distribution at \(t=0\) and the data distribution at \(t=1\).</p>
+
+<h3>5.2 The marginal velocity field</h3>
+<p>Many different \((x_0,x_1)\) pairs pass through the same point \(x\) at time \(t\), with different velocities. The field a model can follow is their average:</p>
+\[ u_t(x)=\E\big[x_1-x_0\mid x_t=x\big] \]
+<p>Given \(x_t=x\) and \(x_1\), the noise is determined: \(x_0=\dfrac{x-tx_1}{1-t}\). So the conditional velocity is</p>
+\[ u_t(x\mid x_1)=x_1-\frac{x-tx_1}{1-t}=\frac{x_1-x}{1-t},\qquad u_t(x)=\E_{x_1\mid x}\big[u_t(x\mid x_1)\big] \]
+<p>The densities and field satisfy the continuity equation \(\partial_tp_t+\nabla\!\cdot(p_tu_t)=0\). Therefore integrating \(\dot x=u_t(x)\) from \(x(0)\sim\N(0,\I)\) transports noise to the data distribution. That is the whole generative idea: learn \(u_t\), then integrate.</p>
+
+<h3>5.3 The loss, and why it is tractable</h3>
+<p>The ideal loss regresses onto \(u_t\), which needs the intractable posterior. The tractable loss regresses onto the single-pair velocity:</p>
+\[ \mathcal L_{\text{FM}}(\theta)=\E_{t,\,x\sim p_t}\norm{v_\theta(x,t)-u_t(x)}^2,\qquad
+\mathcal L_{\text{CFM}}(\theta)=\E_{t,\,x_0,\,x_1}\norm{v_\theta(x_t,t)-(x_1-x_0)}^2 \]
+<div class="box key"><span class="tag">Claim</span>
+<p>\(\mathcal L_{\text{CFM}}=\mathcal L_{\text{FM}}+C\) with \(C\) independent of \(\theta\), so their gradients are equal.</p>
+<p><b>Proof.</b> Expand the square:</p>
+\[ \mathcal L_{\text{CFM}}=\E\norm{v_\theta(x_t)}^2-2\,\E\langle v_\theta(x_t),\,x_1-x_0\rangle+\E\norm{x_1-x_0}^2 \]
+<p>Because \(v_\theta(x_t)\) depends on the pair only through \(x_t\), condition the cross term on \(x_t\): \(\E\langle v_\theta(x_t),x_1-x_0\rangle=\E\langle v_\theta(x_t),\E[x_1-x_0\mid x_t]\rangle=\E\langle v_\theta(x_t),u_t(x_t)\rangle\). The same expansion for \(\mathcal L_{\text{FM}}\) has the same first two terms. The last terms are constants in \(\theta\): \(C=\E\norm{x_1-x_0}^2-\E\norm{u_t(x_t)}^2=\E\,\mathrm{tr}\,\mathrm{Var}(x_1-x_0\mid x_t)\ge0\). \(\blacksquare\)</p>
+<p>\(C\) is the irreducible loss floor: the network cannot predict which pair produced \(x_t\).</p></div>
+
+<h3>5.4 Reading the prediction three ways</h3>
+<p>Solving \(x_t=(1-t)x_0+tx_1\) and \(v=x_1-x_0\) for each endpoint:</p>
+\[ \hat x_1=x_t+(1-t)\,v,\qquad \hat x_0=x_t-t\,v \]
+<p>Check: \(x_t+(1-t)(x_1-x_0)=(1-t)x_0+tx_1+(1-t)x_1-(1-t)x_0=x_1\). So one network gives a clean-image estimate and a noise estimate. The velocity loss is a time-weighted version of either:</p>
+\[ \norm{v_\theta-u}^2=\frac{\norm{\hat x_{1,\theta}-x_1}^2}{(1-t)^2}=\frac{\norm{\hat x_{0,\theta}-x_0}^2}{t^2} \]
+<p>The first form shows the weighting pressure on clean-image error rises as \(t\to1\). This is why the loss is dominated by the last few percent of the path unless time sampling compensates (5.7).</p>
+
+<h3>5.5 Velocity and score</h3>
+<p>For Gaussian-noise paths the velocity is an affine function of the score \(s=\nabla_x\log p_t(x)\). Since \(\nabla\log p_t(x\mid x_1)=-\dfrac{x_0}{1-t}\), averaging over the posterior gives Tweedie's formula \(\E[x_0\mid x]=-(1-t)\,s(x)\). Then \(\E[x_1\mid x]=\dfrac{x-(1-t)\E[x_0\mid x]}{t}=\dfrac{x+(1-t)^2s}{t}\), and</p>
+\[ u_t(x)=\E[x_1\mid x]-\E[x_0\mid x]=\frac{x+(1-t)^2s}{t}+(1-t)s=\frac{x+(1-t)\,s(x)}{t} \]
+<p><span class="ver">verified</span> numerically on a three-point distribution: closed-form velocity 0.5610, score form 0.5610, Monte Carlo 0.556 ± 0.005. This identity is what makes classifier-free guidance valid for a velocity model (section 8.3).</p>
+
+<h3>5.6 What a perfect model does with 3,000 sprites</h3>
+<p>If the data distribution is the empirical set \(\{x^{(i)}\}_{i=1}^{n}\), then \(p_t(x)=\frac1n\sum_i\N(x;tx^{(i)},(1-t)^2\I)\) and the posterior over which sprite you came from is a softmax:</p>
+\[ w_i(x,t)=\operatorname{softmax}_i\!\left(-\frac{\norm{x-t\,x^{(i)}}^2}{2(1-t)^2}\right),\qquad
+u^\star_t(x)=\frac{\sum_iw_i(x,t)\,x^{(i)}-x}{1-t} \]
+<p>As \(t\to1\) the softmax becomes one-hot, and every trajectory ends exactly on a training sprite. <b>The exactly optimal model is a lookup table.</b> Everything useful about the model comes from the network being smoother and lower-capacity than that optimum. With about 10M parameters against 12M training values, the capacity to memorize is there. Consequences that drive later sections:</p>
+<ul>
+  <li>Judge training by held-out loss (7.4), never training loss alone.</li>
+  <li>Stop when the held-out loss turns up, even though training loss keeps falling.</li>
+  <li>Use augmentation, EMA, weight decay, and a model small enough to generalize.</li>
+  <li>Measure copying directly with nearest-neighbor distances (section 9).</li>
+</ul>
+
+<h3>5.7 Sampling the training time</h3>
+<p>Draw \(t=\sigma(u)\) with \(u\sim\N(0,1)\) (logit-normal, the SD3 choice). The density is</p>
+\[ \pi(t)=\frac{1}{\sqrt{2\pi}}\cdot\frac{1}{t(1-t)}\exp\!\left(-\tfrac12\big[\operatorname{logit}t\big]^2\right) \]
+<p>For this path the signal-to-noise ratio is \(\mathrm{SNR}(t)=\big(\tfrac{t}{1-t}\big)^2\), so \(\log\mathrm{SNR}=2\operatorname{logit}(t)\). Sampling \(u\) from a Gaussian is therefore sampling log-SNR from a Gaussian centered at 0, which concentrates effort at mid-noise levels. Mass: 97.2% of draws fall in \([0.1,0.9]\), 72.8% in \([0.25,0.75]\), and only \(10^{-4}\) outside \([0.02,0.98]\) (<span class="ver">computed</span>).</p>
+<p><b>Why not uniform.</b> At the endpoints the loss has an irreducible floor. At \(t=0\), \(x_t=x_0\) so the best guess is \(\E[x_1\mid c]-x_0\) and the floor is \(\mathrm{tr}\,\mathrm{Cov}(x_1\mid c)\). At \(t=1\), \(x_t=x_1\) while \(x_0\) is independent, so the floor is \(\E\norm{x_0}^2=D\). These large unavoidable terms would dominate uniform sampling without teaching anything.</p>
+<p><b>But never leave the ends empty.</b> Sampling starts at \(t=0\) and the first Euler step uses \(v\) at exactly that point, so the network must be trained near it. Use a mixture:</p>
+\[ \pi_{\text{train}}(t)=0.9\;\mathrm{LogitNormal}(0,1)+0.1\;\mathrm{Uniform}(0,1) \]
+
+<h3>5.8 Final training objective</h3>
+\[ \boxed{\;\mathcal L(\theta)=\E_{\,(x_1,m)\sim\mathcal D,\ \ell\sim p,\ t\sim\pi_{\text{train}},\ x_0\sim\N(0,\I)}\;\frac1D\sum_{k=1}^{4}w_k\,\norm{v_\theta\big(x_t,\,t,\,\tilde c\big)_k-(x_1-x_0)_k}^2\;}\qquad
+\tilde c=\begin{cases}\varnothing&\text{w.p. }0.1\\ \varphi_\ell(m)&\text{otherwise}\end{cases} \]
+<p>with channel weights \(w=(1,1,1,w_\alpha)\), \(w_\alpha=1\) to start. Raise \(w_\alpha\) to 2 if silhouettes look ragged. Sanity values: with \(v_\theta=0\) at initialization (the output layer is zero-initialized, section 6) the loss starts at \(1+\E[x_1^2]\) per value, roughly 1.3.</p>
+
+<!-- ============================ 06 ============================ -->
+<h2 id="s6"><span class="n">06</span>Network architecture: SpriteDiT</h2>
+<p>A diffusion transformer with three changes for this problem: a depthwise 3×3 convolution inside each FFN for local structure, QK-normalization for stability in fp16, and an optional cross-attention branch that can be added later without retraining from scratch.</p>
+
+<h4>One block</h4>
+<pre class="mermaid">
+flowchart TD
+  H0[h tokens, 256 x d] --> LN1[LN, scale and shift from c]
+  LN1 --> SA[Self-attention, 4 heads, QK-norm]
+  SA --> G1[gate g1]
+  G1 --> R1[add]
+  H0 --> R1
+  R1 --> CA[Cross-attention to text tokens, stage B only]
+  CA --> R2[add]
+  R1 --> R2
+  R2 --> LN2[LN, scale and shift from c]
+  LN2 --> FF[Mix-FFN: fc1, DWConv 3x3, GELU, fc2]
+  FF --> G2[gate g2]
+  G2 --> R3[add]
+  R2 --> R3
+</pre>
+
+<h3>6.1 Patchify and position</h3>
+<p>Cut the sprite into \(2\times2\) patches. Each patch flattens to \(2\cdot2\cdot4=16\) values, which one linear layer lifts to width \(d\). The result is \(N=(32/2)^2=256\) tokens. This is a stride-2 convolution with kernel 2.</p>
+\[ z_{ij}=W_p\,\mathrm{vec}\big(x[:,\,2i{:}2i{+}2,\;2j{:}2j{+}2]\big)+b_p+\mathrm{PE}_{ij} \]
+<p>The fixed 2D sin-cos embedding uses half the channels for the row index and half for the column. For position \(p\) and pair index \(k\) in a half of width \(d/2\):</p>
+\[ \mathrm{PE}(p,2k)=\sin\!\big(p\,/\,10000^{2k/(d/2)}\big),\qquad \mathrm{PE}(p,2k+1)=\cos\!\big(p\,/\,10000^{2k/(d/2)}\big) \]
+<p>Why patch 2 and not 4: at 32×32 a 4×4 patch holds 16 pixels of fine detail and must reconstruct them from one token. Patch 2 costs 4× more tokens, but attention is only 14% of total FLOPs (6.3).</p>
+
+<h3>6.2 Time embedding</h3>
+<p>Scale time to \(\tau=1000\,t\) (so the sinusoid frequencies cover the useful range). With \(\omega_k=\exp\!\big(-\ln(10000)\,k/128\big)\), \(k=0,\dots,127\):</p>
+\[ \mathrm{emb}(\tau)=\big[\cos(\tau\omega_k)\ ;\ \sin(\tau\omega_k)\big]_{k=0}^{127}\in\R^{256},\qquad e_t=W_2\,\mathrm{SiLU}\big(W_1\,\mathrm{emb}(\tau)\big)\in\R^d \]
+<p>The conditioning vector that drives every block is \(c=e_t+c_{\text{txt}}\).</p>
+
+<h3>6.3 adaLN-Zero modulation</h3>
+<p>Each block turns \(c\) into six vectors. LayerNorm has no learned affine of its own: \(\mathrm{LN}(h)=\dfrac{h-\mu}{\sqrt{\sigma^2+\epsilon}}\) over the feature axis.</p>
+\[ [\gamma_1,\beta_1,g_1,\gamma_2,\beta_2,g_2]=W_{\text{mod}}\,\mathrm{SiLU}(c)+b_{\text{mod}}\quad(\R^{6d}) \]
+\[ h\leftarrow h+g_1\odot\mathrm{MHSA}\big(\mathrm{LN}(h)\odot(1+\gamma_1)+\beta_1\big) \]
+\[ h\leftarrow h+g_2\odot\mathrm{MixFFN}\big(\mathrm{LN}(h)\odot(1+\gamma_2)+\beta_2\big) \]
+<p>\(W_{\text{mod}}\) and \(b_{\text{mod}}\) start at zero. Then every gate is zero and each block is the identity at initialization, which makes a deep stack train stably from step one. The modulation is one vector per sample (not per token), so it costs parameters but almost no FLOPs.</p>
+
+<h3>6.4 Self-attention with QK-norm</h3>
+<p>With \(d_h=d/H=64\), per head \(i\):</p>
+\[ q_i,k_i,v_i=hW_i^Q,\ hW_i^K,\ hW_i^V,\qquad \tilde q=\mathrm{RMSNorm}(q_i)\odot s_q,\quad\tilde k=\mathrm{RMSNorm}(k_i)\odot s_k \]
+\[ \mathrm{head}_i=\operatorname{softmax}\!\left(\frac{\tilde q\,\tilde k^{\top}}{\sqrt{d_h}}\right)v_i,\qquad \mathrm{MHSA}(h)=\big[\mathrm{head}_1\|\cdots\|\mathrm{head}_H\big]\,W^O,\qquad \mathrm{RMSNorm}(z)=\frac{z}{\sqrt{\frac1{d_h}\sum z_j^2+\epsilon}} \]
+<p>Normalizing \(q\) and \(k\) bounds the logits, which prevents the attention-entropy collapse and fp16 overflow that appear in small, fast-trained transformers. Run the softmax in fp32.</p>
+
+<h3>6.5 Mix-FFN (the locality fix)</h3>
+<p>Expand to \(4d\), reshape the 256 tokens to a \(16\times16\) grid, apply a depthwise \(3\times3\) convolution (one filter per channel, zero padding), then GELU and project back:</p>
+\[ u=hW_1+b_1\in\R^{256\times4d},\qquad \tilde u=\mathrm{DWConv}_{3\times3}\big(\mathrm{grid}(u)\big),\qquad \mathrm{MixFFN}(h)=\mathrm{GELU}(\tilde u)\,W_2+b_2 \]
+<p>Why: with 3,000 images a plain transformer has no built-in notion that adjacent pixels are related, and has to learn it. The convolution supplies it for \(36d\) parameters per block. Zero padding also lets the network infer where the border is, which gives it position information beyond the sin-cos embedding.</p>
+
+<h3>6.6 Output head</h3>
+\[ [\gamma,\beta]=W_f\,\mathrm{SiLU}(c),\qquad y=\mathrm{LN}(h)\odot(1+\gamma)+\beta,\qquad o=W_{\text{out}}\,y\in\R^{256\times16} \]
+<p>Unpatchify the 16 values per token back into the 2×2×4 block they came from, giving \(v_\theta\in\R^{4\times32\times32}\). \(W_f\) and \(W_{\text{out}}\) are zero-initialized, so \(v_\theta=0\) at step 0.</p>
+
+<h3>6.7 Parameters and compute</h3>
+<p>Per block, with biases ignored: modulation \(6d^2\), attention \(4d^2\), FFN \(8d^2\), total \(\approx18d^2\). Forward FLOPs per sample (a multiply-add counts as 2):</p>
+\[ F_{\text{block}}\approx\underbrace{2N\cdot12d^2}_{\text{linear layers}}+\underbrace{4N^2d}_{QK^\top\text{ and }AV}+\underbrace{2N\cdot9\cdot4d}_{\text{DWConv}}+\underbrace{12d^2}_{\text{modulation}} \]
+<p>For the Small config: \(24\cdot256\cdot256^2=402.7\)M, plus \(4\cdot256^2\cdot256=67.1\)M, plus 4.7M, plus 0.8M gives 475.3 MFLOPs per block. Eight blocks plus patch and unpatch layers give 3.806 GFLOPs.</p>
+<div class="tw"><table>
+<tr><th>Config</th><th class="num">Width / depth / heads</th><th class="num">Params</th><th class="num">GFLOPs per eval</th><th class="num">int8 size</th></tr>
+<tr><td>Tiny</td><td class="num">192 / 6 / 3</td><td class="num">4.29M</td><td class="num">1.69</td><td class="num">4.3 MB</td></tr>
+<tr><td>Tiny + cross-attn</td><td class="num">192 / 6 / 3</td><td class="num">5.25M</td><td class="num">1.98</td><td class="num">5.3 MB</td></tr>
+<tr><td><b>Small (default)</b></td><td class="num">256 / 8 / 4</td><td class="num"><b>9.92M</b></td><td class="num"><b>3.81</b></td><td class="num"><b>9.9 MB</b></td></tr>
+<tr><td>Small + cross-attn</td><td class="num">256 / 8 / 4</td><td class="num">12.13M</td><td class="num">4.48</td><td class="num">12.1 MB</td></tr>
+<tr><td>Base</td><td class="num">384 / 12 / 6</td><td class="num">32.81M</td><td class="num">12.19</td><td class="num">32.8 MB</td></tr>
+</table></div>
+<p><span class="ver">computed</span>. Small breakdown: blocks 9.55M (96%), time MLP 0.13M, text projection 0.10M, output head 0.14M, patch embed 4k. Modulation weights are 3.1M of the 9.9M, so if size matters, PixArt's adaLN-single (one shared modulation plus a learned per-block offset) cuts Small to about 7.2M. Base is too large for 3,000 images and too slow for a phone. Start at Small. Drop to Tiny if the generalization gap in 7.4 opens early.</p>
+
+<h3>6.8 Stage B: cross-attention for attribute binding</h3>
+<p>A pooled vector summarizes the whole caption, so "red sword with a blue gem" can blur into a mix of red and blue. If your binding test (section 9) fails, add per-token attention after the self-attention in each block:</p>
+\[ h\leftarrow h+\mathrm{softmax}\!\left(\frac{(\mathrm{LN}(h)W^Q)(TW^K)^{\top}}{\sqrt{d_h}}+M\right)(TW^V)\,W^O_{\text{cross}} \]
+<p>\(M\) is \(-\infty\) at padded text positions. <b>Initialize \(W^O_{\text{cross}}=0\).</b> The new branch then contributes nothing at step 0, so Stage B starts exactly at the Stage-A function and you can fine-tune from the Stage-A checkpoint instead of retraining. Cost: +4d² parameters per block (+2.21M total) and +18% FLOPs (computed).</p>
+
+<h3>6.9 Why a DiT and not a U-Net</h3>
+<div class="tw"><table>
+<tr><th></th><th>SpriteDiT</th><th>Small U-Net (about 10M)</th></tr>
+<tr><td>Browser export</td><td>only matmul, softmax, LN, one depthwise conv</td><td>many conv shapes, up/down-sampling, group norm</td></tr>
+<tr><td>Conditioning</td><td>one path (adaLN) and one upgrade (cross-attn)</td><td>FiLM per resblock plus cross-attn at low resolution</td></tr>
+<tr><td>Data efficiency at 3k images</td><td>weaker prior; Mix-FFN helps</td><td>strong built-in locality</td></tr>
+<tr><td>Quantization</td><td>well-behaved, per-channel int8</td><td>fine too</td></tr>
+</table></div>
+<p>The honest risk is the third row. Keep a U-Net as the fallback baseline: if SpriteDiT's held-out loss is clearly worse than a same-size U-Net after the same steps, switch.</p>
+
+<!-- ============================ 07 ============================ -->
+<h2 id="s7"><span class="n">07</span>Training recipe</h2>
+
+<h3>7.1 One step, in code</h3>
+<pre><code>def train_step(x1, recs):                 # x1: [B,4,32,32] in [-1,1]
+    level = categorical(p_levels, B)       # which phrasing, per sample
+    pool, tok, mask = cache.lookup(recs, level)
+    drop = rand(B) &lt; 0.10
+    pool, tok, mask = where(drop, NULL_POOL, pool), where(drop, NULL_TOK, tok), where(drop, NULL_MASK, mask)
+
+    u = randn(B)
+    t = where(rand(B) &lt; 0.1, rand(B), sigmoid(u))      # 0.9 logit-normal + 0.1 uniform
+    x0 = randn_like(x1)
+    xt = (1 - t) * x0 + t * x1
+    v = model(xt, t, pool, tok, mask)
+    loss = (W_CH * (v - (x1 - x0)) ** 2).mean()
+    loss.backward(); clip_grad_norm(1.0); opt.step(); ema.update()</code></pre>
+
+<h3>7.2 Optimizer, schedule, EMA</h3>
+<p>AdamW with moments \(m\leftarrow\beta_1m+(1-\beta_1)g\), \(\;s\leftarrow\beta_2s+(1-\beta_2)g^2\), bias correction \(\hat m=m/(1-\beta_1^k)\), \(\hat s=s/(1-\beta_2^k)\), and update</p>
+\[ \theta\leftarrow\theta-\eta_k\left(\frac{\hat m}{\sqrt{\hat s}+\epsilon}+\lambda\theta\right) \]
+<p>Learning rate: linear warmup over \(T_w\) steps, then cosine decay:</p>
+\[ \eta_k=\begin{cases}\eta_{\max}\,k/T_w&k\lt T_w\\[2pt]\eta_{\min}+\tfrac12(\eta_{\max}-\eta_{\min})\Big(1+\cos\frac{\pi(k-T_w)}{T-T_w}\Big)&k\ge T_w\end{cases} \]
+<p>Evaluate and ship the EMA weights: \(\bar\theta\leftarrow\beta_n\bar\theta+(1-\beta_n)\theta\) with warmup \(\beta_n=\min\!\big(\beta,\tfrac{1+n}{10+n}\big)\). The EMA half-life is \(\ln0.5/\ln\beta\) steps: 693 at \(\beta=0.999\), 1,386 at 0.9995, 6,931 at 0.9999.</p>
+<div class="tw"><table>
+<tr><th>Setting</th><th>Starting value</th><th>Sweep</th></tr>
+<tr><td>Batch size</td><td>128 (23.4 steps per epoch)</td><td>64, 256</td></tr>
+<tr><td>Peak LR \(\eta_{\max}\)</td><td>3e-4</td><td>1e-4, 3e-4, 1e-3</td></tr>
+<tr><td>Warmup / total steps</td><td>2k / 100k (4,267 epochs)</td><td>stop on held-out loss</td></tr>
+<tr><td>\(\eta_{\min}\)</td><td>3e-5</td><td></td></tr>
+<tr><td>AdamW \(\beta_1,\beta_2,\epsilon\)</td><td>0.9, 0.99, 1e-8</td><td></td></tr>
+<tr><td>Weight decay \(\lambda\)</td><td>0.01 (not on LN, biases, embeddings)</td><td>0, 0.05</td></tr>
+<tr><td>Gradient clip</td><td>global norm 1.0</td><td></td></tr>
+<tr><td>EMA \(\beta\)</td><td>0.9995</td><td>0.999, 0.9999</td></tr>
+<tr><td>Caption drop</td><td>0.10</td><td>0.05, 0.2</td></tr>
+<tr><td>Dropout</td><td>0</td><td>0.1 in attention and FFN if the gap opens</td></tr>
+<tr><td>Precision</td><td>fp32 parameters. Try bf16 activations after checking loss parity over 1k steps</td><td></td></tr>
+</table></div>
+<p>These are starting values from standard practice for small DiTs, not tuned for this dataset. The sweep column is where to spend your first runs.</p>
+
+<h3>7.3 Compute budget</h3>
+<p>A training step costs about three forward passes (forward plus a backward pass of about 2×):</p>
+\[ F_{\text{step}}=3\cdot B\cdot F_{\text{fwd}}=3\cdot128\cdot3.806\text{ GFLOPs}=1.46\text{ TFLOP},\qquad T=\frac{\text{steps}\cdot F_{\text{step}}}{R_{\text{sustained}}} \]
+<div class="tw"><table>
+<tr><th>Sustained rate</th><th class="num">Seconds per step</th><th class="num">50k steps</th><th class="num">100k steps</th></tr>
+<tr><td>1.0 TFLOP/s</td><td class="num">1.46</td><td class="num">20.3 h</td><td class="num">40.6 h</td></tr>
+<tr><td>1.5 TFLOP/s</td><td class="num">0.97</td><td class="num">13.5 h</td><td class="num">27.1 h</td></tr>
+<tr><td>3.0 TFLOP/s</td><td class="num">0.49</td><td class="num">6.8 h</td><td class="num">13.5 h</td></tr>
+<tr><td>40 TFLOP/s (rented A100, assumed)</td><td class="num">0.04</td><td class="num">0.5 h</td><td class="num">1.0 h</td></tr>
+</table></div>
+<p><span class="est">estimate</span>. The FLOPs are computed. The sustained rates are assumptions. Run 50 steps on your Mac, read off seconds per step, and plug it in. Activation memory is roughly 50 MB per sample in fp32 (about 6.4 GB at batch 128), so 24 GB is enough.</p>
+
+<h3>7.4 Validation protocol</h3>
+<p>Every 2,000 steps, with EMA weights, on the 150 validation sprites at caption level L3 and no caption drop, use a fixed grid and fixed noise so numbers are comparable across checkpoints:</p>
+\[ \mathcal L_{\text{val}}=\frac1{|G|\,|S|}\sum_{t\in G}\sum_{\epsilon\in S}\frac1{150}\sum_{j}\frac1D\norm{v_{\bar\theta}(x_t^{(j)},t,c_j)-(x_1^{(j)}-\epsilon_j)}^2,\qquad G=\{0.1,0.2,\dots,0.9\} \]
+<p>Compute the same quantity on 150 training sprites. The gap \(\mathcal L_{\text{val}}-\mathcal L_{\text{train}}\) is your memorization meter (section 5.6). Keep the checkpoint with the lowest \(\mathcal L_{\text{val}}\).</p>
+
+<h3>7.5 Staged run</h3>
+<ol>
+  <li><b>Unit tests</b> (before any real run): patchify then unpatchify is the identity; at initialization \(v_\theta=0\) and every block is the identity; \(\hat x_1\) from section 5.4 returns \(x_1\) exactly when fed the true velocity; EMA of constant weights is constant.</li>
+  <li><b>Overfit 16 sprites</b> for 2,000 steps. Loss must fall toward the floor and samples must reproduce those sprites. If not, there is a bug, not a tuning problem.</li>
+  <li><b>Stage A</b> full run, pooled adaLN only.</li>
+  <li><b>Stage B</b> only if binding tests fail, warm-started from the best Stage-A checkpoint.</li>
+</ol>
+
+<!-- ============================ 08 ============================ -->
+<h2 id="s8"><span class="n">08</span>Sampling and guidance</h2>
+
+<h3>8.1 ODE solvers</h3>
+<p>Generation integrates \(\dot x=\tilde v(x,t,c)\) from \(x(0)=\epsilon\sim\N(0,\I)\) to \(t=1\) on a grid \(0=t_0\lt\cdots\lt t_n=1\) with \(\Delta_k=t_{k+1}-t_k\). Euler:</p>
+\[ x_{k+1}=x_k+\Delta_k\,\tilde v(x_k,t_k,c) \]
+<p>Heun (second order) takes a trial step then averages the two slopes, at the price of two evaluations per step:</p>
+\[ \bar x=x_k+\Delta_k\,\tilde v(x_k,t_k),\qquad x_{k+1}=x_k+\tfrac{\Delta_k}{2}\big[\tilde v(x_k,t_k)+\tilde v(\bar x,t_{k+1})\big] \]
+<p>Euler's local error is \(O(\Delta^2)\) and global error \(O(\Delta)\). Heun's global error is \(O(\Delta^2)\). The error depends on how curved the learned trajectories are. A flow-matching path is trained to be straight, which is why Euler with 16 to 32 steps is usually adequate. Start with Euler and compare Heun at equal evaluation count.</p>
+<p>Optional time warp that spends more steps at high noise, with shift \(s\ge1\) (default \(s=1\), no warp; try 1.5 to 3 if global shapes are poor):</p>
+\[ t_k=\frac{u_k}{s-(s-1)u_k},\qquad u_k=\frac kn \]
+
+<h3>8.2 Cost of sampling</h3>
+<div class="tw"><table>
+<tr><th>Euler steps</th><th class="num">Evaluations with guidance</th><th class="num">GFLOPs</th></tr>
+<tr><td>16</td><td class="num">32</td><td class="num">122</td></tr>
+<tr><td>24</td><td class="num">48</td><td class="num">183</td></tr>
+<tr><td>32</td><td class="num">64</td><td class="num">244</td></tr>
+</table></div>
+
+<h3>8.3 Classifier-free guidance</h3>
+<p>Run the network with the caption and with the null token, then extrapolate:</p>
+\[ \tilde v(x,t,c)=v_\theta(x,t,\varnothing)+w\big[v_\theta(x,t,c)-v_\theta(x,t,\varnothing)\big] \]
+<p>Why this is the right operation. By 5.5, \(v=\dfrac{x+(1-t)s}{t}\) is affine in the score with the same coefficients for every condition. So combining velocities is the same as combining scores:</p>
+\[ \tilde v=\frac{x+(1-t)\big[s_\varnothing+w\,(s_c-s_\varnothing)\big]}{t} \]
+<p>(<span class="ver">verified</span>: both sides agree to 6 decimals in the script.) By Bayes, \(s_c-s_\varnothing=\nabla\log p_t(c\mid x)\), so the guided score is \(s_c+(w-1)\nabla\log p_t(c\mid x)\). Sampling therefore favors points where the caption is more likely, sharpening the match to the prompt at the cost of diversity. The statement is exact for the score at each \(t\) and heuristic for the final distribution. \(w=1\) is plain conditional sampling; typical useful range for a small model is 2 to 4.</p>
+<p>At \(t\to0\) the expression divides by \(t\), but \(v\) itself stays finite: the identity is for intuition, not for computing.</p>
+<p>Options to try if high \(w\) hurts: guidance only on a middle interval (\(w(t)=1\) for \(t\lt0.15\)) to keep diversity from the first steps, and clamping \(\hat x_1\) each step to \([-1,1]\) then re-deriving \(v=\dfrac{\mathrm{clip}(\hat x_1)-x_t}{1-t}\) to stop colors saturating (skip the last step to avoid dividing by 0).</p>
+
+<h3>8.4 Decoding to a sprite</h3>
+<ol>
+  <li>Clip to \([-1,1]\). RGB: \(u=\mathrm{round}\big(127.5\,(x+1)\big)\). Alpha: opaque iff \(x_\alpha\gt0\).</li>
+  <li>Cleanup: delete opaque connected components smaller than 2 pixels and fill single-pixel transparent holes.</li>
+  <li>Palette snap (optional): run k-means in Lab on the opaque pixels with \(K\in[12,16]\) and replace each pixel by its cluster mean, minimizing \(J=\sum_i\norm{p_i-\mu_{z_i}}^2\) from 3.3. Or snap to a fixed palette from the training set by nearest \(\Delta E\), which also unifies style across generations.</li>
+  <li>Display at \(\times8\) with nearest-neighbor scaling (<code>image-rendering: pixelated</code>).</li>
+</ol>
+
+<h3>8.5 Random numbers in the browser</h3>
+<p>Use a seeded PRNG (mulberry32) so a seed reproduces a sprite. Convert uniforms \(u_1,u_2\in(0,1]\) to Gaussians with Box-Muller:</p>
+\[ z_0=\sqrt{-2\ln u_1}\cos(2\pi u_2),\qquad z_1=\sqrt{-2\ln u_1}\sin(2\pi u_2) \]
+<p>Pseudo-code:</p>
+<pre><code>function sample(c, seed, n=24, w=3.0) {
+  let x = gaussian(4*32*32, seed);
+  const ts = Array.from({length: n+1}, (_, k) =&gt; warp(k / n));
+  for (let k = 0; k &lt; n; k++) {
+    const dt = ts[k+1] - ts[k];
+    const [vc, vu] = model([x, x], ts[k], [c, NULL]);      // one batched call
+    x = x + dt * (vu + w * (vc - vu));
+    preview(x + (1 - ts[k+1]) * (vu + w*(vc - vu)));        // x1_hat, shows the sprite resolving
+  }
+  return decode(x);
+}</code></pre>
+
+<!-- ============================ 09 ============================ -->
+<h2 id="s9"><span class="n">09</span>Evaluation</h2>
+<p>FID is a poor fit: it needs thousands of samples, is calibrated on 299 px natural images, and has a high variance at this scale. Use metrics that match the failure modes:</p>
+<div class="tw"><table>
+<tr><th>Metric</th><th>Definition</th><th>Use</th></tr>
+<tr><td>Held-out flow loss</td><td>\(\mathcal L_{\text{val}}\) from 7.4, plus the train/val gap</td><td>checkpoint selection, early stop</td></tr>
+<tr><td>Copy distance</td><td>\(d_{\text{NN}}(x)=\min_j\norm{x-x_j}_2/\sqrt D\) over the training set. A sample is a copy if \(d_{\text{NN}}\) is below the 5th percentile of validation-to-train distances</td><td>memorization rate (aim well under 5%)</td></tr>
+<tr><td>Color adherence</td><td>fraction of samples whose pixel-audit color set contains the prompt's color words (3.3)</td><td>conditioning works at all</td></tr>
+<tr><td>Subject adherence</td><td>accuracy of a small CNN classifier trained on real sprites (category), run on generated ones; compare to its accuracy on real validation sprites as the ceiling</td><td>prompt fidelity</td></tr>
+<tr><td>Diversity</td><td>mean pairwise \(\ell_2\) among 16 seeds of one prompt, divided by the same number for real sprites of that category</td><td>guidance not too high</td></tr>
+<tr><td>Binding test</td><td>30 prompts of the form "{color A} {object} with {color B} {part}". Judge by eye</td><td>decide on Stage B</td></tr>
+<tr><td>Contact sheet</td><td>fixed 24 prompts × 4 seeds, saved every 5k steps</td><td>see failures early</td></tr>
+</table></div>
+
+<!-- ============================ 10 ============================ -->
+<h2 id="s10"><span class="n">10</span>Export and browser runtime</h2>
+
+<h3>10.1 Framework decision</h3>
+<p>MLX is fast on Apple silicon, but it has no ONNX exporter. You would write the model twice (MLX to train, PyTorch to export) and prove they match. <b>Recommendation:</b> define SpriteDiT once in PyTorch, train on MPS, export with <code>torch.onnx</code>, and keep MLX for the VLM captioning where it is already the plan. If MPS turns out too slow, port to MLX and gate on a parity test: maximum absolute difference in \(v\) below \(10^{-4}\) across 32 random \((x,t,c)\) triples in fp32.</p>
+
+<h3>10.2 Quantization</h3>
+<p>Symmetric int8, one scale per output channel \(r\) of each weight matrix:</p>
+\[ s_r=\frac{\max_i|W_{ri}|}{127},\qquad W^{q}_{ri}=\mathrm{round}\!\left(\frac{W_{ri}}{s_r}\right),\qquad \widehat W_{ri}=s_r\,W^q_{ri} \]
+<p>Rounding error is roughly uniform on \([-s_r/2,s_r/2]\), with variance \(s_r^2/12\). For Gaussian weights whose maximum is about \(4\sigma_W\), the signal-to-quantization-noise ratio is</p>
+\[ \mathrm{SQNR}=10\log_{10}\frac{\sigma_W^2}{(4\sigma_W/127)^2/12}\approx40.8\ \text{dB} \]
+<p><span class="ver">computed</span>. That is small next to the noise scale of the flow, but errors accumulate over 48 evaluations, so test it: generate with identical seeds in fp32 and in int8, and require the mean per-pixel difference to be a small fraction of one palette step. Keep the modulation matrices, output head and embeddings in fp16 if the check fails (about 13 MB instead of 9.9 MB).</p>
+<p>ONNX Runtime Web's WebGPU backend may lack int8 matmul kernels. The safe plan is to <b>ship int8 and dequantize to fp16 at load time</b>: download size shrinks, GPU memory holds 20 MB of fp16 weights, which is fine.</p>
+
+<h3>10.3 Download and memory</h3>
+<div class="tw"><table>
+<tr><th>Asset</th><th class="num">Download</th><th class="num">GPU memory (fp16)</th></tr>
+<tr><td>SpriteDiT Small, int8</td><td class="num">9.9 MB</td><td class="num">19.8 MB</td></tr>
+<tr><td>MiniLM, int8, full vocabulary</td><td class="num">22.6 MB</td><td class="num">45.1 MB</td></tr>
+<tr><td>Total</td><td class="num"><b>32.5 MB</b></td><td class="num">65 MB</td></tr>
+<tr><td>With cross-attention (Stage B)</td><td class="num">34.7 MB</td><td class="num">69 MB</td></tr>
+<tr><td>With pruned MiniLM vocabulary</td><td class="num">23.8 MB</td><td class="num">47 MB</td></tr>
+</table></div>
+<p><span class="ver">computed</span>. Activations are tiny: one token tensor is \(256\times256\) fp16, 128 KB, and one layer's attention maps for 4 heads are 0.5 MB per sample. Cache the files with the Cache API or IndexedDB so the download happens once.</p>
+
+<h3>10.4 Latency model</h3>
+<p>Time per sprite \(\approx n_{\text{eval}}\cdot F_{\text{fwd}}/R_{\text{eff}}+n_{\text{eval}}\cdot n_{\text{dispatch}}\cdot t_{\text{dispatch}}\). With 48 evaluations at 3.81 GFLOPs:</p>
+<div class="tw"><table>
+<tr><th>Effective rate</th><th class="num">Compute time</th><th>Typical case</th></tr>
+<tr><td>100 GFLOP/s</td><td class="num">1.83 s</td><td>weak phone GPU, unoptimized kernels</td></tr>
+<tr><td>300 GFLOP/s</td><td class="num">0.61 s</td><td>mid phone, decent kernels</td></tr>
+<tr><td>1000 GFLOP/s</td><td class="num">0.18 s</td><td>laptop GPU</td></tr>
+</table></div>
+<p><span class="est">estimate</span>. Kernel launches add roughly \(8\text{ blocks}\times15\text{ dispatches}\times48\approx5{,}800\) launches, at 20 to 50 µs each: 0.1 to 0.3 s. Weight reads are 10 MB per evaluation, which is about 0.3 ms at 30 GB/s and not the bottleneck. Show \(\hat x_1\) at every step so the sprite visibly resolves while it computes.</p>
+
+<h3>10.5 Page structure</h3>
+<ul>
+  <li>Run the model in a Web Worker. Pass back only the \(4\times32\times32\) result.</li>
+  <li>Tokenize and encode the prompt once, then reuse the embedding for every seed.</li>
+  <li>Batch the guided pair into one forward call of batch 2.</li>
+  <li>Draw to a 32×32 canvas and scale with CSS <code>image-rendering: pixelated</code>.</li>
+  <li>Serve as static files. No server runs inference.</li>
+</ul>
+
+<!-- ============================ 11 ============================ -->
+<h2 id="s11"><span class="n">11</span>Failure modes</h2>
+<div class="tw"><table>
+<tr><th>Symptom</th><th>Likely cause</th><th>Fix, in order of cost</th></tr>
+<tr><td>Output is an exact training sprite</td><td>memorization (5.6)</td><td>earlier checkpoint; more augmentation; weight decay or dropout; Tiny config; cluster-split check</td></tr>
+<tr><td>Blurry, muddy colors</td><td>guidance too low, too few steps, or quantization</td><td>raise \(w\); more steps; palette snap; test fp16 weights</td></tr>
+<tr><td>Oversaturated, harsh</td><td>guidance too high</td><td>lower \(w\); interval guidance; clamp \(\hat x_1\)</td></tr>
+<tr><td>"Red sword, blue gem" comes out blue sword, red gem</td><td>pooled vector cannot bind attributes</td><td>Stage B cross-attention, warm start</td></tr>
+<tr><td>Stray pixels, ragged silhouette</td><td>weak alpha signal</td><td>\(w_\alpha=2\); connected-component cleanup</td></tr>
+<tr><td>Unknown subject gives the nearest known subject</td><td>expected: the encoder gives wording flexibility, not new concepts</td><td>add data for that subject</td></tr>
+<tr><td>NaN or loss spikes</td><td>fp16 attention, high LR</td><td>keep QK-norm and fp32 softmax; lower \(\eta_{\max}\); check clip</td></tr>
+<tr><td>Validation loss unexpectedly low</td><td>leakage between train and validation</td><td>re-split by cluster (2.3)</td></tr>
+<tr><td>Captions systematically wrong</td><td>VLM bias</td><td>stratified review; rule-based remap (such as jar to potion); re-run flagged group with few-shot examples</td></tr>
+<tr><td>Wrong left or right</td><td>flip augmentation without caption rewrite</td><td>apply the flip rule in 2.4</td></tr>
+</table></div>
+
+<h3>Later upgrades, not now</h3>
+<ul>
+  <li><b>Guidance distillation:</b> feed \(w\) as an input and train the network to output the guided velocity directly. This halves evaluations (24 instead of 48).</li>
+  <li><b>Reflow or consistency distillation</b> for 4-step sampling.</li>
+  <li><b>Palette-conditioned generation:</b> an extra conditioning vector listing 8 palette colors.</li>
+</ul>
+
+<!-- ============================ 12 ============================ -->
+<h2 id="s12"><span class="n">12</span>Build order and gates</h2>
+<p>Each milestone has an exit test. Do not start the next one until it passes.</p>
+<div class="tw"><table>
+<tr><th>Step</th><th>Work</th><th>Exit test</th></tr>
+<tr><td>M0</td><td>Slicer, grid detector, deduper, manifest, cluster split</td><td>about 3,000 sprites; every sprite is 32×32 RGBA; no validation sprite shares a cluster with train</td></tr>
+<tr><td>M1</td><td>VLM bake-off: 3 models on 20 hand-labeled sprites</td><td>pick the model with the best subject accuracy at an acceptable time per sprite</td></tr>
+<tr><td>M2</td><td>Caption all, Lab color audit, 10% spot check, stratified review</td><td>subject error under 5% in the spot check; all audit flags reviewed</td></tr>
+<tr><td>M3</td><td>Training harness, unit tests, overfit-16</td><td>16 sprites reproduced exactly; all identities in 7.5 pass</td></tr>
+<tr><td>M4</td><td>Stage A run with validation every 2k steps</td><td>\(\mathcal L_{\text{val}}\) has a clear minimum; contact sheet shows recognizable subjects</td></tr>
+<tr><td>M5</td><td>Sampling sweep: \(w\in\{1,2,3,4,5\}\), steps \(\in\{8,12,16,24,32\}\), Euler vs Heun</td><td>pick a point on the quality-per-evaluation frontier; copy rate under 5%</td></tr>
+<tr><td>M6</td><td>PyTorch to ONNX, parity test, int8, browser page</td><td>same seed gives the same sprite within a small fraction of a palette step; under 2 s on your phone</td></tr>
+<tr><td>M7</td><td>Binding test; if it fails, Stage B warm start</td><td>binding test passes on at least 20 of 30 prompts</td></tr>
+</table></div>
+
+<div class="box"><span class="tag">Defaults I chose for you</span>
+<ul>
+  <li>Pixel space, not a latent space.</li>
+  <li>Small DiT (9.92M parameters) with pooled adaLN first, cross-attention only if binding fails.</li>
+  <li>PyTorch for the model and training, MLX for the VLM.</li>
+  <li>Colors from the pixel audit, other fields from the VLM.</li>
+  <li>Euler, 24 steps, guidance 3, and a 0.9 logit-normal plus 0.1 uniform time mixture.</li>
+</ul>
+<p>Say which you want changed and I will update the matching sections.</p></div>
+
+</main>
+</div>
+
+<script>
+// Tiny hero sprite, drawn from a 12x12 character map so it stays a real pixel grid.
+(function () {
+  var rows = [
+    "..........bb", ".........bbd", "........bbd.", ".......bbd..",
+    "......bbd...", ".g...bbd....", ".gg.bbd.....", "..ggbd......",
+    "...ggg......", "..hgg.......", ".hh.........", "hh.........."
+  ];
+  var cls = { b: "px-b", d: "px-d", g: "px-g", h: "px-h" };
+  var svg = document.getElementById("hero-sprite");
+  var out = "";
+  for (var y = 0; y < rows.length; y++) {
+    for (var x = 0; x < rows[y].length; x++) {
+      var ch = rows[y][x];
+      if (cls[ch]) out += '<rect class="' + cls[ch] + '" x="' + x + '" y="' + y + '" width="1" height="1"/>';
+    }
+  }
+  svg.innerHTML = out;
+})();
+</script>
