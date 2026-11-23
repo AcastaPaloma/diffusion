@@ -90,4 +90,4 @@ class Encoder(nn.Module):
 
         z = torch.normal(mean, std)
 
-        return z
+        return z, mean, std

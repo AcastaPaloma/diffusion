@@ -1,0 +1,1 @@
+epoch,step,train_loss,train_recon_loss,train_kl_loss,val_loss,val_recon_loss,val_kl_loss,learning_rate
