@@ -37,7 +37,7 @@ class PixelDataLoader:
 
     def load_tensor(self, index):
         index = self._resolve_index(index)
-        image = np.asarray(self.images[index], dtype=np.float32).transpose(2, 0, 1)
+        image = np.asarray(self.images[index, ..., :3], dtype=np.float32).transpose(2, 0, 1)
         tensor = torch.from_numpy(image / 255.0)
         return tensor.to(self.device) if self.device else tensor
 
@@ -47,7 +47,7 @@ class PixelDataLoader:
             raise ValueError("indices must not be empty")
 
         # Vectorized batch read: (B, H, W, C) -> (B, C, H, W)
-        batch = np.asarray(self.images[indices], dtype=np.float32).transpose(0, 3, 1, 2)
+        batch = np.asarray(self.images[indices, ..., :3], dtype=np.float32).transpose(0, 3, 1, 2)
         tensor = torch.from_numpy(batch / 255.0)
         return tensor.to(self.device) if self.device else tensor
 
@@ -65,6 +65,6 @@ class PixelDataLoader:
 
     def display_raw(self, index):
         index = self._resolve_index(index)
-        image = Image.fromarray(np.asarray(self.images[index], dtype=np.uint8), "RGBA")
+        image = Image.fromarray(np.asarray(self.images[index, ..., :3], dtype=np.uint8), "RGB")
         image.show()
         return image

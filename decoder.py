@@ -60,7 +60,7 @@ class Decoder(nn.Module):
         self.output_layer = nn.Sequential(
             nn.GroupNorm(32, 64),
             nn.SiLU(),
-            nn.Conv2d(in_channels=64, out_channels=4, kernel_size=3, stride=1, padding=1)
+            nn.Conv2d(in_channels=64, out_channels=3, kernel_size=3, stride=1, padding=1)
         )
 
         ### ### ### ###
