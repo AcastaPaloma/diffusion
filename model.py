@@ -99,10 +99,20 @@ class Encoder(nn.Module):
 
 class Decoder(nn.Module):
     def __init__(self):
-        pass
+        super().__init__()
+        self.initial_conv = nn.Conv2d(in_channels=4, out_channels=256, kernel_size=3, stride=1, padding=1)
 
-    def forward(self):
-        pass
+    def forward(self, z):
+        ## z: [B, 4, 8, 8]
+        x = self.initial_conv(z)
+
+        return x
 
 Enc = Encoder()
-# z = Enc(image_tensor)
+Dec = Decoder()
+
+### BATCH LATENTS ###
+z = Enc(image_tensor)
+recon = Dec(z)
+
+print(recon.shape)
