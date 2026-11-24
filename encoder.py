@@ -59,6 +59,10 @@ class Encoder(nn.Module):
             nn.Conv2d(in_channels=256, out_channels=8, kernel_size=3, stride=1, padding=1),
         )
 
+        # Start with a tiny posterior std (logvar ~ -8 -> std ~ 0.02) so z is
+        # nearly noise-free at init. Otherwise unit-variance noise drowns the
+        # mean, the decoder learns to ignore z, and the posterior collapses.
+        nn.init.constant_(self.latent_proj[-1].bias[4:], -8.0)
 
     def forward(self, raw_image):
         x = self.initial_conv(raw_image)
