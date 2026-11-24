@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--checkpoint", default=str(ROOT / "models" / "vae_best.pt"))
     parser.add_argument("--split", default="val")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--port", type=int, default=6767)
     parser.add_argument("--count", type=int, default=192)
     args = parser.parse_args()
 

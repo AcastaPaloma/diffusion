@@ -1,0 +1,7 @@
+{
+  "epoch": 52,
+  "global_step": 35722,
+  "train_loss": 0.019431529555591347,
+  "val_loss": 0.017953782031933468,
+  "device": "mps"
+}
