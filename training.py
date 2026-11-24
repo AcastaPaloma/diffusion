@@ -102,19 +102,22 @@ def main():
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--lr", type=float, default=1e-4)
-    parser.add_argument("--kl-beta", type=float, default=1e-8)
+    parser.add_argument("--kl-beta", type=float, default=1e-6)
     parser.add_argument("--device")
     parser.add_argument("--resume")
     parser.add_argument("--checkpoint-every", type=int, default=1)
     parser.add_argument("--max-batches", type=int, default=0,
                         help="Limit batches per epoch; 0 uses the full training split")
     parser.add_argument("--log-every", type=int, default=1)
-    parser.add_argument("--kl-warmup-start", type=float, default=5,
+    parser.add_argument("--kl-warmup-start", type=float, default=0,
                         help="Epochs with KL weight 0 (plain autoencoder) before ramping")
-    parser.add_argument("--kl-warmup-epochs", type=float, default=10,
+    parser.add_argument("--kl-warmup-epochs", type=float, default=0,
                         help="Epochs to ramp the KL weight linearly up to --kl-beta")
     parser.add_argument("--early-stop-patience", type=int, default=10)
     parser.add_argument("--early-stop-min-delta", type=float, default=1e-4)
+    parser.add_argument("--out-dir",
+                        help="Write logs/, checkpoints/ and models/ here instead "
+                             "of the project root (for experiments)")
     args = parser.parse_args()
 
     device = get_device(args.device)
@@ -124,9 +127,10 @@ def main():
         list(enc.parameters()) + list(dec.parameters()), lr=args.lr
     )
 
-    log_dir = ROOT / "logs" / datetime.now().strftime("%Y%m%d-%H%M%S")
-    checkpoint_dir = ROOT / "checkpoints"
-    model_dir = ROOT / "models"
+    out_dir = Path(args.out_dir) if args.out_dir else ROOT
+    log_dir = out_dir / "logs" / datetime.now().strftime("%Y%m%d-%H%M%S")
+    checkpoint_dir = out_dir / "checkpoints"
+    model_dir = out_dir / "models"
     log_dir.mkdir(parents=True, exist_ok=True)
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
     model_dir.mkdir(parents=True, exist_ok=True)
@@ -244,6 +248,19 @@ def main():
                     "val_loss": val_loss,
                     "device": str(device),
                 }, status_file, indent=2)
+
+            # Snapshot the plain autoencoder right before the KL weight turns on,
+            # so a bad ramp can't destroy it (latest.pt is overwritten each epoch).
+            if beta_at(global_step, steps_per_epoch, args.kl_beta,
+                       args.kl_warmup_start, args.kl_warmup_epochs) == 0 and beta_at(
+                    global_step + 1, steps_per_epoch, args.kl_beta,
+                    args.kl_warmup_start, args.kl_warmup_epochs) > 0:
+                pre_kl_path = model_dir / "vae_pre_kl.pt"
+                save_checkpoint(
+                    pre_kl_path, enc, dec, optimizer, epoch, global_step,
+                    best_val_loss, args.batch_size, args.kl_beta, args.lr
+                )
+                print(f"Saved pre-KL autoencoder to {pre_kl_path}")
 
             # Only select the best model / count early-stop patience once the KL
             # weight has reached its target; before that, val_loss is not
