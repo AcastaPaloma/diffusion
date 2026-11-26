@@ -37,6 +37,7 @@ class SinusoidalEmbedding(nn.Module):
         pos_embeds = self.final_linear(pos_embeds_raw)
         return pos_embeds
 
-SE = SinusoidalEmbedding()
-t = torch.Tensor([900])
-print(SE.forward(t).shape)
+if __name__ == "__main__":
+    SE = SinusoidalEmbedding()
+    t = torch.Tensor([900])
+    print(SE.forward(t).shape)  # torch.Size([1, 512])
