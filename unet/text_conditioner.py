@@ -7,7 +7,6 @@ MODEL_NAME = "openai/clip-vit-base-patch32"
 MAX_LENGTH = 77  # CLIP's context length, including the start and end tokens
 PREFIX = "pixel art icon of a "  # constant in the dataset, so it carries no information
 
-
 class TextConditioner(nn.Module):
     def __init__(self, device="cpu", max_length=MAX_LENGTH):
         super().__init__()
