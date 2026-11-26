@@ -8,7 +8,8 @@ from PIL import Image
 class PixelDataLoader:
     def __init__(self, split="train", data_dir=None, device=None):
         if data_dir is None:
-            data_dir = Path(__file__).resolve().parent / "data" / "packed"
+            # vae/ lives one level below the project root, where data/ is.
+            data_dir = Path(__file__).resolve().parent.parent / "data" / "packed"
 
         self.data_dir = Path(data_dir)
         self.split = split

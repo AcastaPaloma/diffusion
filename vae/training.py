@@ -6,9 +6,9 @@ from datetime import datetime
 
 import torch
 
-from loader import PixelDataLoader
-from encoder import Encoder
-from decoder import Decoder
+from vae.loader import PixelDataLoader
+from vae.encoder import Encoder
+from vae.decoder import Decoder
 
 
 ROOT = Path(__file__).resolve().parent
