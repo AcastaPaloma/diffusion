@@ -45,9 +45,14 @@ class DenoisingUnet(nn.Module):
             nn.SiLU(),
             nn.Conv2d(in_channels=128, out_channels=128, kernel=3, stride=1, padding=1),
         )
-
+        # Zero initialization? 
         nn.init.zeros_(self.block1_p2[2].weight)
         nn.init.zeros_(self.block1_p2[2].bias)
+
+        ### ### ### ###
+
+        ### Spatial Transformer ###
+        
 
 
     def forward(self, latent_tensor, time_tensor, text_tensor):
@@ -61,7 +66,9 @@ class DenoisingUnet(nn.Module):
         match_time_emb = self.corr_time_embedding(time_tensor)
         x_2 = x_1 + match_time_emb[:, :, None, None]
 
-        return x_1
+        x_3 = x_0 + self.block1_p2(x_2)
+
+        return x_3
 
 test_image_latent = torch.zeros((2, 4, 8, 8))
 test_time_embedding = torch.zeros(2, 512)
