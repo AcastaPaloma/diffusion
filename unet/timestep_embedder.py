@@ -5,16 +5,20 @@ from torch import nn
 
 
 class SinusoidalEmbedding(nn.Module):
-    def __init__(self, dim=128, max_period=10_000.0):
+    def __init__(self, dim=128, embed_dim=512, max_period=10_000.0):
         super().__init__()
         if dim % 2 != 0:
             raise ValueError("dim must be even")
         self.half = dim // 2  # each frequency gives one cos and one sin
         self.max_period = max_period
-        self.final_linear = nn.Linear(128, 512)
+        self.mlp = nn.Sequential(
+            nn.Linear(dim, embed_dim),
+            nn.SiLU(),
+            nn.Linear(embed_dim, embed_dim),
+        )
 
     def forward(self, t):
-        """t: shape (B,), values in [0, 1000] inclusive -> (B, 512)."""
+        """t: shape (B,), values in [0, 1000] inclusive -> (B, embed_dim)."""
         # Step 1: frequencies
         i = torch.arange(self.half, dtype=torch.float32, device=t.device)  # (half,)  0, 1, 2, ...
         fraction = i / self.half                           # (half,)  from 0 up to almost 1
@@ -34,7 +38,8 @@ class SinusoidalEmbedding(nn.Module):
         sines = torch.sin(angles)                          # (B, half)
         pos_embeds_raw = torch.cat([cosines, sines], dim=1)          # (B, dim)
 
-        pos_embeds = self.final_linear(pos_embeds_raw)
+        # Step 5: let the model learn how to use these features
+        pos_embeds = self.mlp(pos_embeds_raw)                        # (B, embed_dim)
         return pos_embeds
 
 if __name__ == "__main__":
