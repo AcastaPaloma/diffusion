@@ -58,8 +58,11 @@ class Attention(nn.Module):
         self.to_v = nn.Linear(context_dim, dim, bias=False)
         self.to_out = nn.Linear(dim, dim)
 
-    def forward(self, x, context=None):
-        """x: (B, N, dim), context: (B, M, context_dim) -> (B, N, dim)."""
+    def forward(self, x, context=None, context_mask=None):
+        """x: (B, N, dim), context: (B, M, context_dim), context_mask: (B, M) bool -> (B, N, dim).
+
+        context_mask is True for tokens that may be attended to and False for padding.
+        """
         if context is None:
             context = x
 
@@ -68,7 +71,8 @@ class Attention(nn.Module):
         v = rearrange(self.to_v(context), "b m (h d) -> b h m d", h=self.heads)
 
         # softmax(q k^T / sqrt(head_dim)) v
-        out = F.scaled_dot_product_attention(q, k, v)       # (B, heads, N, head_dim)
+        attn_mask = None if context_mask is None else context_mask[:, None, None, :]  # (B, 1, 1, M)
+        out = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)  # (B, heads, N, head_dim)
 
         out = rearrange(out, "b h n d -> b n (h d)")        # (B, N, dim)
         return self.to_out(out)
@@ -77,7 +81,7 @@ class Attention(nn.Module):
 class SpatialTransformer(nn.Module):
     """Self-attention, cross-attention to the text, then a feed-forward MLP."""
 
-    def __init__(self, channels, context_dim=512, head_dim=32):
+    def __init__(self, channels, context_dim=384, head_dim=32):
         super().__init__()
 
         # Entry
@@ -105,15 +109,15 @@ class SpatialTransformer(nn.Module):
         nn.init.zeros_(self.proj_out.weight)
         nn.init.zeros_(self.proj_out.bias)
 
-    def forward(self, x, context):
-        """x: (B, C, H, W), context: (B, 77, context_dim) -> (B, C, H, W)."""
+    def forward(self, x, context, context_mask=None):
+        """x: (B, C, H, W), context: (B, 20, 384), context_mask: (B, 20) bool -> (B, C, H, W)."""
         height, width = x.shape[2:]
 
         h = self.proj_in(self.norm_in(x))
         tokens = rearrange(h, "b c h w -> b (h w) c")       # (B, H*W, C)
 
         tokens = tokens + self.self_attention(self.norm1(tokens))
-        tokens = tokens + self.cross_attention(self.norm2(tokens), context)
+        tokens = tokens + self.cross_attention(self.norm2(tokens), context, context_mask)
         tokens = tokens + self.mlp(self.norm3(tokens))
 
         h = rearrange(tokens, "b (h w) c -> b c h w", h=height, w=width)
