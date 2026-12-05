@@ -3,7 +3,7 @@
 Runs a 2nd-order ODE solver (Midpoint by default, or Heun) at 200 function evaluations
 (100 steps) across guidance values (1, 3, 6) on a fixed validation subset and fixed
 starting noise seed. Step 3 and Step 4 reuse the exact rows, captions, and seed saved
-here so every solver and NFE budget starts from the exact same noise.
+here so every solver and NFE budget start
 
 Writes, next to this file:
     reference_latents.npz       ref_g=<g> latents (N, 4, 8, 8) + locked run metadata
