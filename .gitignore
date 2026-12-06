@@ -1,1 +1,19 @@
-data
+# Data
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Model weights / checkpoints (too large for git)
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# Local tooling
+.claude/
+.DS_Store
