@@ -1,0 +1,9 @@
+{
+  "name": "board-export",
+  "private": true,
+  "type": "module",
+  "description": "Exports the Excalidraw experiments board to docs/ (SVG + scene for the Pages viewer)",
+  "dependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

@@ -17,3 +17,6 @@ checkpoints/
 # Local tooling
 .claude/
 .DS_Store
+
+# Node (board export tooling)
+node_modules/
