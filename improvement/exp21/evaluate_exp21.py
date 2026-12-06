@@ -60,23 +60,30 @@ def plot_training_curves(base_csv, exp_csv, out_path):
     exp = pd.read_csv(exp_csv)
 
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.2))
-    # Left: apples-to-apples uniform val_loss_ema
+    # Left: apples-to-apples uniform val_loss_ema (zoomed to matched epochs + full baseline context)
+    last_ep = int(exp["epoch"].max())
+    base_at_last = base[base["epoch"] <= last_ep]
     ax = axes[0]
-    ax.plot(base["epoch"], base["val_loss_ema"], color="#8c8c8c", linewidth=2.0,
-            label=f"baseline (best {base['val_loss_ema'].min():.4f} @ ep {int(base.loc[base['val_loss_ema'].idxmin(), 'epoch'])})")
-    ax.plot(exp["epoch"], exp["val_loss_ema"], color="#257de0", linewidth=2.0,
-            label=f"exp 2.1 logit-normal (best {exp['val_loss_ema'].min():.4f} @ ep {int(exp.loc[exp['val_loss_ema'].idxmin(), 'epoch'])})")
+    ax.plot(base["epoch"], base["val_loss_ema"], color="#c2c2c2", linestyle="--", linewidth=1.4,
+            label=f"baseline full (best {base['val_loss_ema'].min():.4f} @ ep {int(base.loc[base['val_loss_ema'].idxmin(), 'epoch'])})")
+    if len(base_at_last) > 0:
+        ax.plot(base_at_last["epoch"], base_at_last["val_loss_ema"], color="#666666", linewidth=2.0,
+                label=f"baseline @ ep {last_ep} ({base_at_last['val_loss_ema'].iloc[-1]:.4f})")
+    ax.plot(exp["epoch"], exp["val_loss_ema"], color="#257de0", linewidth=2.2,
+            label=f"exp 2.1 @ ep {last_ep} (best {exp['val_loss_ema'].min():.4f} @ ep {int(exp.loc[exp['val_loss_ema'].idxmin(), 'epoch'])})")
     ax.set_title("Uniform Validation Loss (EMA) — apples-to-apples", fontsize=10.5, color=INK)
     ax.set_xlabel("epoch", fontsize=9.5, color=INK_2)
     ax.set_ylabel("val_loss_ema (uniform s)", fontsize=9.5, color=INK_2)
-    ax.legend(frameon=False, fontsize=8.5)
+    ax.legend(frameon=False, fontsize=8.0)
 
-    # Right: raw val_loss vs EMA for exp21
+    # Right: zoomed matched-epoch comparison (0 .. last_ep)
     ax = axes[1]
-    ax.plot(exp["epoch"], exp["val_loss"], color="#f47230", alpha=0.55, linewidth=1.4, label="exp 2.1 val_loss (raw)")
-    ax.plot(exp["epoch"], exp["val_loss_ema"], color="#257de0", linewidth=2.0, label="exp 2.1 val_loss_ema")
-    ax.plot(base["epoch"], base["val_loss_ema"], color="#8c8c8c", linestyle="--", linewidth=1.4, label="baseline val_loss_ema")
-    ax.set_title("Exp 2.1 Convergence Detail", fontsize=10.5, color=INK)
+    ax.plot(exp["epoch"], exp["val_loss"], color="#f47230", alpha=0.45, linewidth=1.3, label="exp 2.1 val_loss (raw)")
+    ax.plot(exp["epoch"], exp["val_loss_ema"], color="#257de0", linewidth=2.2, label="exp 2.1 val_loss_ema")
+    if len(base_at_last) > 0:
+        ax.plot(base_at_last["epoch"], base_at_last["val_loss_ema"], color="#666666",
+                linestyle="--", linewidth=1.8, label="baseline val_loss_ema")
+    ax.set_title(f"Matched-Epoch Zoom (epochs 0..{last_ep})", fontsize=10.5, color=INK)
     ax.set_xlabel("epoch", fontsize=9.5, color=INK_2)
     ax.legend(frameon=False, fontsize=8.5)
 

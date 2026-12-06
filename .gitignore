@@ -20,3 +20,17 @@ checkpoints/
 
 # Node (board export tooling)
 node_modules/
+
+# Large artifacts (never commit): arrays, datasets, exported models, caches
+*.npy
+*.npz
+*.parquet
+*.bin
+*.h5
+*.hdf5
+*.pkl
+*.onnx
+cache/
+models/
+checkpoints/
+**/checkpoints/

@@ -1,0 +1,10 @@
+{
+  "epoch": 29,
+  "global_step": 20190,
+  "train_loss": 0.7802187768523796,
+  "val_loss": 0.7770509123802185,
+  "val_loss_ema": 0.7664491931597391,
+  "ln_mean": 0.0,
+  "ln_std": 1.0,
+  "device": "mps"
+}

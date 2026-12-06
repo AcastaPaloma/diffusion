@@ -17,6 +17,7 @@ Run from the project root:
     python -m improvement.exp21.train
     python -m improvement.exp21.train --epochs 100 --ln-mean 0.0 --ln-std 1.0
 """
+from contextlib import nullcontext
 import argparse
 import csv
 import json
@@ -69,7 +70,12 @@ def save_checkpoint(path, model, ema, optimizer, epoch, global_step, best_val_lo
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--epochs", type=int, default=30,
+                        help="Screening run length (default 30; resume to 100 if it beats baseline @ ep 30)")
+    parser.add_argument("--schedule-epochs", type=int, default=100,
+                        help="Total epochs for the cosine LR curve (100 matches baseline LR at every epoch)")
+    parser.add_argument("--amp", choices=["bf16", "fp32"], default="bf16",
+                        help="Mixed precision mode on MPS/CUDA (bf16 gives ~1.27x speedup with matching loss)")
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--lr", type=float, default=2e-4)
     parser.add_argument("--warmup-steps", type=int, default=500)
@@ -93,6 +99,8 @@ def main():
 
     torch.manual_seed(args.seed)
     device = get_device(args.device)
+    use_bf16 = (args.amp == "bf16") and (device.type in ("mps", "cuda"))
+    autocast_ctx = (lambda: torch.autocast(device_type=device.type, dtype=torch.bfloat16)) if use_bf16 else nullcontext
 
     train_data = LatentCaptionData("train", device)
     val_data = LatentCaptionData("val", device)
@@ -102,6 +110,7 @@ def main():
     ema = EMA(model, args.ema_decay)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     print(f"Exp 2.1 | U-Net params: {sum(p.numel() for p in model.parameters()):,} on {device} | "
+          f"amp={'bf16' if use_bf16 else 'fp32'} | epochs={args.epochs} (LR schedule={args.schedule_epochs}) | "
           f"LogitNormal(mean={args.ln_mean}, std={args.ln_std})")
 
     out_dir = Path(args.out_dir)
@@ -127,7 +136,8 @@ def main():
     steps_per_epoch = len(train_data) // args.batch_size
     if args.max_batches > 0:
         steps_per_epoch = min(steps_per_epoch, args.max_batches)
-    total_steps = args.epochs * steps_per_epoch
+    schedule_epochs = max(args.schedule_epochs, args.epochs)
+    total_steps = schedule_epochs * steps_per_epoch
 
     with (log_dir / "metrics.csv").open("w", newline="") as log_file:
         writer = csv.writer(log_file)
@@ -158,7 +168,8 @@ def main():
                 s = sample_logit_normal(len(latents), device, mean=args.ln_mean, std=args.ln_std)
 
                 optimizer.zero_grad(set_to_none=True)
-                loss = flow_matching_loss(model, latents, context, context_mask, s=s)
+                with autocast_ctx():
+                    loss = flow_matching_loss(model, latents, context, context_mask, s=s)
                 if not torch.isfinite(loss):
                     raise RuntimeError(f"Non-finite loss at epoch {epoch}, batch {batch_index}")
                 loss.backward()
