@@ -34,3 +34,4 @@ cache/
 models/
 checkpoints/
 **/checkpoints/
+*.pt.tmp

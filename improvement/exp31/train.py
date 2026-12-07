@@ -44,6 +44,8 @@ HERE = Path(__file__).resolve().parent
 
 
 def save_checkpoint(path, model, ema, optimizer, normalizer, epoch, global_step, best_val_loss, args):
+    path = Path(path)
+    tmp_path = path.with_suffix(".pt.tmp")
     torch.save({
         "epoch": epoch,
         "global_step": global_step,
@@ -65,7 +67,8 @@ def save_checkpoint(path, model, ema, optimizer, normalizer, epoch, global_step,
             "channel_norm": normalizer.state_dict(),
             "flow": "x_s = (1 - s) * noise + s * data_norm, target = data_norm - noise, t = t_max * s",
         },
-    }, path)
+    }, tmp_path)
+    tmp_path.replace(path)
 
 
 def main():
