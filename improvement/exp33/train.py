@@ -101,6 +101,7 @@ def main():
     parser.add_argument("--max-batches", type=int, default=0)
     parser.add_argument("--log-every", type=int, default=100)
     parser.add_argument("--out-dir", default=str(HERE))
+    parser.add_argument("--log-dir", help="Optional existing log directory to append metrics.csv into on resume")
     args = parser.parse_args()
 
     torch.manual_seed(args.seed)
@@ -130,7 +131,7 @@ def main():
           flush=True)
 
     out_dir = Path(args.out_dir)
-    log_dir = out_dir / "logs" / datetime.now().strftime("unet-%Y%m%d-%H%M%S")
+    log_dir = Path(args.log_dir) if args.log_dir else (out_dir / "logs" / datetime.now().strftime("unet-%Y%m%d-%H%M%S"))
     checkpoint_dir = out_dir / "checkpoints"
     model_dir = out_dir / "models"
     for directory in (log_dir, checkpoint_dir, model_dir):
@@ -147,7 +148,7 @@ def main():
         start_epoch = checkpoint["epoch"] + 1
         global_step = checkpoint["global_step"]
         best_val_loss = checkpoint["best_val_loss"]
-        print(f"Resumed from {args.resume} at epoch {start_epoch}")
+        print(f"Resumed from {args.resume} at epoch {start_epoch} (best_val_loss={best_val_loss:.4f})", flush=True)
 
     steps_per_epoch = len(train_data) // args.batch_size
     if args.max_batches > 0:
@@ -155,9 +156,19 @@ def main():
     schedule_epochs = max(args.schedule_epochs, args.epochs)
     total_steps = schedule_epochs * steps_per_epoch
 
-    with (log_dir / "metrics.csv").open("w", newline="") as log_file:
+    metrics_path = log_dir / "metrics.csv"
+    prior_rows = []
+    if args.resume and metrics_path.exists():
+        with metrics_path.open("r", newline="") as prev_file:
+            reader = csv.reader(prev_file)
+            header = next(reader, None)
+            if header:
+                prior_rows = [row for row in reader if row and int(row[0]) < start_epoch]
+
+    with metrics_path.open("w", newline="") as log_file:
         writer = csv.writer(log_file)
         writer.writerow(["epoch", "step", "train_loss", "val_loss", "val_loss_ema", "learning_rate"])
+        writer.writerows(prior_rows)
         log_file.flush()
 
         for epoch in range(start_epoch, args.epochs):
