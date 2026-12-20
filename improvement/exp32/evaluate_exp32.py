@@ -210,7 +210,7 @@ def run_visual_and_manifold(ref_model, e32_model, text, normalizer, encoder, dec
         lat_raw = normalizer.denormalize_np(lat_norm_np)
         return to_pil(decode(decoder, torch.from_numpy(lat_raw).to(device)), 4)
 
-    def sample_ref(x0, ctx, msk, pld, guidance, interval=None, rescale_phi=0.0):
+    def sample_ref(x0, ctx, msk, pld, guidance, interval=(0.0, 1.0), rescale_phi=0.0):
         if ref_is_pooled:
             return sample_exp32_midpoint(ref_model, x0, ctx, msk, pld, empty_ctx, empty_msk, empty_pld,
                                          nfe=nfe, guidance=guidance, interval=interval, rescale_phi=rescale_phi)
