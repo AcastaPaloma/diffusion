@@ -48,7 +48,10 @@ PROBES = [round(0.05 + 0.1 * k, 2) for k in range(10)]
 # ---------- 1. training curves ----------
 
 def find_latest_metrics(logs_dir):
-    files = sorted(Path(logs_dir).glob("unet-*/metrics.csv"))
+    logs_dir = Path(logs_dir)
+    files = sorted(logs_dir.glob("unet-*/metrics.csv"))
+    if not files:
+        files = sorted(logs_dir.glob("*/metrics.csv"))
     return files[-1] if files else None
 
 
