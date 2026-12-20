@@ -86,7 +86,8 @@ def plot_training_curves(base_csv, e21_csv, e23_csv, out_path):
     print(f"Saved training curves -> {out_path}")
 
 
-def run_exp02_comparison(e21_model, e23_model, text, device, draws=3, seed=0):
+def run_exp02_comparison(e21_model, e23_model, text, device, out_dir,
+                         ref_label="exp 2.1", cand_label="exp 2.3", draws=3, seed=0):
     val_data = LatentCaptionData("val", device)
     train_data = LatentCaptionData("train", device)
     n_val = len(val_data)
@@ -111,7 +112,7 @@ def run_exp02_comparison(e21_model, e23_model, text, device, draws=3, seed=0):
     df["delta_val"] = df["exp23_val"] - df["exp21_val"]
     df["delta_gap"] = df["exp23_gap"] - df["exp21_gap"]
 
-    csv_path = HERE / "mse_comparison.csv"
+    csv_path = out_dir / "mse_comparison.csv"
     df.to_csv(csv_path, index=False)
     print(f"\nSaved per-s MSE comparison -> {csv_path}")
     cols = ["s", "exp21_val", "exp23_val", "delta_val", "exp21_gap", "exp23_gap", "exp21_text_gain", "exp23_text_gain"]
@@ -122,13 +123,13 @@ def run_exp02_comparison(e21_model, e23_model, text, device, draws=3, seed=0):
     colors = ["#00b894" if d < 0 else "#f47230" for d in df["delta_val"]]
     ax.bar(df["s"], df["delta_val"], width=0.065, color=colors, alpha=0.85)
     ax.axhline(0.0, color=INK, linewidth=1.0)
-    ax.set_title("Change in Val MSE (exp23 - exp21, negative = Exp 2.3 wins)", fontsize=10.5, color=INK)
+    ax.set_title(f"Change in Val MSE ({cand_label} - {ref_label}, neg = {cand_label} wins)", fontsize=10.5, color=INK)
     ax.set_xlabel("s", fontsize=9.5, color=INK_2)
     ax.set_ylabel("delta val MSE", fontsize=9.5, color=INK_2)
 
     ax = axes[1]
-    ax.plot(df["s"], df["exp21_gap"], "o--", color="#257de0", linewidth=1.8, label="exp 2.1 gap (val - train)")
-    ax.plot(df["s"], df["exp23_gap"], "o-", color="#00b894", linewidth=2.2, label="exp 2.3 gap (val - train)")
+    ax.plot(df["s"], df["exp21_gap"], "o--", color="#257de0", linewidth=1.8, label=f"{ref_label} gap (val - train)")
+    ax.plot(df["s"], df["exp23_gap"], "o-", color="#00b894", linewidth=2.2, label=f"{cand_label} gap (val - train)")
     ax.axhline(0.0, color=AXIS_COLOR, linewidth=0.9)
     ax.set_title("Overfitting Gap by s (lower = less memorization)", fontsize=10.5, color=INK)
     ax.set_xlabel("s", fontsize=9.5, color=INK_2)
@@ -143,16 +144,17 @@ def run_exp02_comparison(e21_model, e23_model, text, device, draws=3, seed=0):
         for spine in ("left", "bottom"):
             a.spines[spine].set_color(AXIS_COLOR)
 
-    fig.suptitle("Experiment 2.3 vs Exp 2.1 (both 30 epochs): Validation MSE & Memorization Gap",
+    fig.suptitle(f"{cand_label} vs {ref_label}: Validation MSE & Memorization Gap",
                  fontsize=12, color=INK, y=1.01)
     fig.tight_layout()
-    png_path = HERE / "mse_comparison.png"
+    png_path = out_dir / "mse_comparison.png"
     fig.savefig(png_path, dpi=160, bbox_inches="tight")
     plt.close(fig)
     print(f"Saved per-s MSE plot -> {png_path}")
 
 
-def run_visual_and_manifold(e21_model, e23_model, text, splits, n_rows, n_stats, nfe, seed, device):
+def run_visual_and_manifold(e21_model, e23_model, text, splits, n_rows, n_stats, nfe, seed, device,
+                            out_dir, ref_short="exp21", cand_short="exp23", header_note="30ep, *=combo"):
     empty_context, empty_mask = text.get([text.empty_id])
     encoder = load_frozen_encoder(device)
     decoder = load_frozen_decoder(device)
@@ -179,16 +181,16 @@ def run_visual_and_manifold(e21_model, e23_model, text, splits, n_rows, n_stats,
         columns = [
             ("real", to_pil(real, 4)),
             ("VAE", to_pil(vae_recon, 4)),
-            ("exp21 g=1", dec(e21_g1)),
-            ("exp23 g=1", dec(e23_g1)),
-            ("exp21 g=3*", dec(e21_c3)),
-            ("exp23 g=3*", dec(e23_c3)),
+            (f"{ref_short} g=1", dec(e21_g1)),
+            (f"{cand_short} g=1", dec(e23_g1)),
+            (f"{ref_short} g=3*", dec(e21_c3)),
+            (f"{cand_short} g=3*", dec(e23_c3)),
         ]
 
         cell, label_width, header = 128, 220, 26
         canvas = Image.new("RGB", (label_width + cell * len(columns), header + cell * n_rows), "white")
         draw = ImageDraw.Draw(canvas)
-        draw.text((6, 6), f"{split} (30ep, *=combo)", fill="black")
+        draw.text((6, 6), f"{split} ({header_note})", fill="black")
         for c, (name, _) in enumerate(columns):
             draw.text((label_width + c * cell + 4, 6), name, fill="black")
         for r, caption in enumerate(captions):
@@ -196,7 +198,7 @@ def run_visual_and_manifold(e21_model, e23_model, text, splits, n_rows, n_stats,
             for c, (_, imgs) in enumerate(columns):
                 canvas.paste(imgs[r], (label_width + c * cell, header + r * cell))
 
-        out_path = HERE / f"grid_{split}.png"
+        out_path = out_dir / f"grid_{split}.png"
         canvas.save(out_path)
         print(f"Saved visual grid -> {out_path}")
 
@@ -207,16 +209,16 @@ def run_visual_and_manifold(e21_model, e23_model, text, splits, n_rows, n_stats,
 
     sources = {
         "real val": real_val,
-        "exp21 g=1": sample_cfg_midpoint(e21_model, x0_val, v_ctx, v_msk, empty_context, empty_mask, nfe=nfe, guidance=1.0),
-        "exp23 g=1": sample_cfg_midpoint(e23_model, x0_val, v_ctx, v_msk, empty_context, empty_mask, nfe=nfe, guidance=1.0),
-        "exp21 g=3 combo": sample_cfg_midpoint(e21_model, x0_val, v_ctx, v_msk, empty_context, empty_mask,
-                                               nfe=nfe, guidance=3.0, interval=(0.15, 0.75), rescale_phi=0.5),
-        "exp23 g=3 combo": sample_cfg_midpoint(e23_model, x0_val, v_ctx, v_msk, empty_context, empty_mask,
-                                               nfe=nfe, guidance=3.0, interval=(0.15, 0.75), rescale_phi=0.5),
+        f"{ref_short} g=1": sample_cfg_midpoint(e21_model, x0_val, v_ctx, v_msk, empty_context, empty_mask, nfe=nfe, guidance=1.0),
+        f"{cand_short} g=1": sample_cfg_midpoint(e23_model, x0_val, v_ctx, v_msk, empty_context, empty_mask, nfe=nfe, guidance=1.0),
+        f"{ref_short} g=3 combo": sample_cfg_midpoint(e21_model, x0_val, v_ctx, v_msk, empty_context, empty_mask,
+                                                      nfe=nfe, guidance=3.0, interval=(0.15, 0.75), rescale_phi=0.5),
+        f"{cand_short} g=3 combo": sample_cfg_midpoint(e23_model, x0_val, v_ctx, v_msk, empty_context, empty_mask,
+                                                       nfe=nfe, guidance=3.0, interval=(0.15, 0.75), rescale_phi=0.5),
     }
     stats_rows = [r for name, lat in sources.items() for r in channel_stats(lat, name)]
     mdf = pd.DataFrame(stats_rows).rename(columns={"split": "source"})
-    m_csv = HERE / "manifold_comparison.csv"
+    m_csv = out_dir / "manifold_comparison.csv"
     mdf.to_csv(m_csv, index=False)
     print(f"\nSaved manifold stats -> {m_csv}")
     print(mdf[mdf["channel"] == "all"][["source", "mean", "std", "p1", "p99", "min", "max"]]
@@ -227,6 +229,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--exp21", default=str(ROOT / "improvement" / "exp21" / "models" / "unet_best.pt"))
     parser.add_argument("--exp23", default=str(HERE / "models" / "unet_best.pt"))
+    parser.add_argument("--exp23-logs", help="Optional logs dir for Exp 2.3 training curves")
+    parser.add_argument("--ref-label", default="exp 2.1")
+    parser.add_argument("--ref-short", default="exp21")
+    parser.add_argument("--out-dir", default=str(HERE))
     parser.add_argument("--splits", nargs="+", default=["val", "val_patterns", "val_binding", "val_unseen"])
     parser.add_argument("--rows", type=int, default=8)
     parser.add_argument("--n-stats", type=int, default=128)
@@ -236,21 +242,29 @@ def main():
     parser.add_argument("--device")
     args = parser.parse_args()
 
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     device = get_device(args.device)
     e21_model, ckpt21 = load_unet(args.exp21, device, use_ema=True)
     e23_model, ckpt23 = load_unet(args.exp23, device, use_ema=True)
     text = TextCache(device)
 
-    print(f"Comparing Exp 2.1 (epoch {ckpt21['epoch']}) vs Exp 2.3 (epoch {ckpt23['epoch']}) on {device}")
+    ref_label = f"{args.ref_label} (ep {ckpt21['epoch']})"
+    cand_label = f"exp 2.3 (ep {ckpt23['epoch']})"
+    print(f"Comparing {ref_label} vs {cand_label} on {device}")
+    exp23_logs = Path(args.exp23_logs) if args.exp23_logs else (out_dir / "logs")
     plot_training_curves(
         find_latest_metrics(ROOT / "logs"),
         find_latest_metrics(ROOT / "improvement" / "exp21" / "logs"),
-        find_latest_metrics(HERE / "logs"),
-        HERE / "training_curves.png",
+        find_latest_metrics(exp23_logs),
+        out_dir / "training_curves.png",
     )
-    run_exp02_comparison(e21_model, e23_model, text, device, draws=args.draws, seed=args.seed)
+    run_exp02_comparison(e21_model, e23_model, text, device, out_dir,
+                         ref_label=ref_label, cand_label=cand_label, draws=args.draws, seed=args.seed)
     run_visual_and_manifold(e21_model, e23_model, text, args.splits, args.rows,
-                            args.n_stats, args.nfe, args.seed, device)
+                            args.n_stats, args.nfe, args.seed, device, out_dir,
+                            ref_short=args.ref_short, cand_short=f"e23-ep{ckpt23['epoch']}",
+                            header_note=f"ep {ckpt21['epoch']} vs {ckpt23['epoch']}, *=combo")
 
 
 if __name__ == "__main__":
