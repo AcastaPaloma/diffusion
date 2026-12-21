@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diffusion — experiments board</title>
+    <link rel="stylesheet" href="https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/prod/index.css" />
+    <script>
+      window.EXCALIDRAW_ASSET_PATH = "https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/prod/";
+    </script>
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@19.0.0",
+          "react/jsx-runtime": "https://esm.sh/react@19.0.0/jsx-runtime",
+          "react-dom": "https://esm.sh/react-dom@19.0.0",
+          "react-dom/client": "https://esm.sh/react-dom@19.0.0/client"
+        }
+      }
+    </script>
+    <style>
+      html, body, #app { height: 100%; margin: 0; }
+      #status { position: fixed; inset: 0; display: grid; place-items: center; font: 14px system-ui, sans-serif; color: #666; }
+    </style>
+  </head>
+  <body>
+    <div id="status">Loading board…</div>
+    <div id="app"></div>
+    <script type="module">
+      import React from "react";
+      import { createRoot } from "react-dom/client";
+      import { Excalidraw } from "https://esm.sh/@excalidraw/excalidraw@0.18.1?external=react,react-dom";
+
+      const status = document.getElementById("status");
+      try {
+        const scene = await (await fetch("board.excalidraw", { cache: "no-cache" })).json();
+        const initialData = {
+          elements: scene.elements,
+          files: scene.files,
+          appState: { viewBackgroundColor: scene.appState?.viewBackgroundColor ?? "#ffffff" },
+        };
+        const fit = (api) => api && setTimeout(() =>
+          api.scrollToContent(api.getSceneElements(), { fitToViewport: true, viewportZoomFactor: 0.95, animate: false }), 0);
+        status.remove();
+        createRoot(document.getElementById("app")).render(
+          React.createElement(Excalidraw, {
+            initialData,
+            excalidrawAPI: fit,
+            viewModeEnabled: true,
+            UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: true } },
+          }),
+        );
+      } catch (e) {
+        status.textContent = "Could not load the board: " + e.message;
+      }
+    </script>
+  </body>
+</html>
